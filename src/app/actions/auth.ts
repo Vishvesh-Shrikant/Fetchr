@@ -177,6 +177,7 @@ export async function registerPetParentAction(
 
   const passwordHash = await hash(d.password);
   const userId = nanoid();
+  const verificationToken = nanoid(32);
 
   await db.user.create({
     data: {
@@ -188,7 +189,19 @@ export async function registerPetParentAction(
       userType: "PET_PARENT",
       role: "ORG_STAFF",
       organisationId: null,
+      verificationToken,
     }
+  });
+
+  const verifyLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken}`;
+  await sendEmail({
+    to: d.email,
+    subject: "Verify your Fetchr account",
+    html: `
+      <p>Hi ${d.name},</p>
+      <p>Welcome to Fetchr! Please verify your email address by clicking the link below:</p>
+      <a href="${verifyLink}">Verify Email</a>
+    `
   });
 
   redirect("/auth/login?registered=true");
@@ -241,6 +254,7 @@ export async function registerOrgAction(
   }
 
   const passwordHash = await hash(d.password);
+  const verificationToken = nanoid(32);
 
   await db.$transaction(async (tx) => {
     const orgId = nanoid();
@@ -271,8 +285,20 @@ export async function registerOrgAction(
         userType: "ORGANISATION_USER",
         role: "ORG_ADMIN",
         organisationId: orgId,
+        verificationToken,
       }
     });
+  });
+
+  const verifyLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken}`;
+  await sendEmail({
+    to: d.email,
+    subject: "Verify your Fetchr Organisation account",
+    html: `
+      <p>Hi ${d.name},</p>
+      <p>Welcome to Fetchr! Please verify your email address by clicking the link below:</p>
+      <a href="${verifyLink}">Verify Email</a>
+    `
   });
 
   redirect("/auth/login?registered=true");
@@ -284,4 +310,113 @@ export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete("fetchr_token");
   redirect("/auth/login");
+}
+
+// ─── Forgot & Reset Password ──────────────────────────────────────────────────
+
+export async function forgotPasswordAction(
+  prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const email = (formData.get("email") as string)?.toLowerCase().trim();
+  if (!email) return { error: "Email is required." };
+
+  const user = await db.user.findUnique({ where: { email } });
+  if (!user) {
+    // Return success even if user doesn't exist for security reasons
+    return { success: true };
+  }
+
+  const resetToken = nanoid(32);
+  const resetTokenExpires = new Date(Date.now() + 1000 * 60 * 60); // 1 hour
+
+  await db.user.update({
+    where: { id: user.id },
+    data: { resetToken, resetTokenExpires },
+  });
+
+  const resetLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/reset-password?token=${resetToken}`;
+
+  await sendEmail({
+    to: user.email,
+    subject: "Reset your Fetchr password",
+    html: `
+      <p>Hi ${user.name},</p>
+      <p>You recently requested to reset your password for your Fetchr account.</p>
+      <p>Click the link below to reset it. This link will expire in 1 hour.</p>
+      <a href="${resetLink}">Reset Password</a>
+      <p>If you did not request a password reset, please ignore this email or reply to let us know.</p>
+    `
+  });
+
+  return { success: true };
+}
+
+export async function resetPasswordAction(
+  prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const token = formData.get("token") as string;
+  const password = formData.get("password") as string;
+  const confirmPassword = formData.get("confirmPassword") as string;
+
+  if (!token || !password || !confirmPassword) {
+    return { error: "All fields are required." };
+  }
+
+  if (password !== confirmPassword) {
+    return { error: "Passwords do not match." };
+  }
+
+  if (password.length < 8) {
+    return { error: "Password must be at least 8 characters." };
+  }
+
+  const user = await db.user.findFirst({
+    where: {
+      resetToken: token,
+      resetTokenExpires: { gt: new Date() },
+    },
+  });
+
+  if (!user) {
+    return { error: "Invalid or expired reset token." };
+  }
+
+  const passwordHash = await hash(password);
+
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      resetToken: null,
+      resetTokenExpires: null,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+    },
+  });
+
+  redirect("/auth/login?reset=true");
+}
+
+// ─── Verify Email ─────────────────────────────────────────────────────────────
+
+export async function verifyEmailAction(token: string): Promise<ActionResult> {
+  const user = await db.user.findFirst({
+    where: { verificationToken: token },
+  });
+
+  if (!user) {
+    return { error: "Invalid or expired verification link." };
+  }
+
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      isEmailVerified: true,
+      verificationToken: null,
+    },
+  });
+
+  return { success: true };
 }

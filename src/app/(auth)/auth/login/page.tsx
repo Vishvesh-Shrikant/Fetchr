@@ -42,6 +42,25 @@ function LoginFormInner() {
         </div>
       )}
 
+      {searchParams.get("reset") === "true" && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            padding: "0.875rem 1rem",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid #bbf7d0",
+            marginBottom: "1.5rem",
+            fontSize: "0.875rem",
+            color: "var(--color-success)",
+          }}
+        >
+          <CheckCircle2 size={16} />
+          Password reset successful! Please log in.
+        </div>
+      )}
+
       {state?.error && (
         <div
           role="alert"
@@ -77,8 +96,13 @@ function LoginFormInner() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="login-password" className="form-label">Password</label>
-          <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <label htmlFor="login-password" className="form-label" style={{ marginBottom: 0 }}>Password</label>
+            <Link href="/auth/forgot-password" style={{ fontSize: "0.875rem", color: "var(--color-primary)", fontWeight: 600, textDecoration: "none" }}>
+              Forgot password?
+            </Link>
+          </div>
+          <div style={{ position: "relative", marginTop: "0.5rem" }}>
             <input
               id="login-password"
               name="password"
