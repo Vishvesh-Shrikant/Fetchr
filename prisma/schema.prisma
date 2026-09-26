@@ -1,0 +1,231 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+}
+
+enum UserRole {
+  ORG_ADMIN
+  ORG_STAFF
+  SUPER_ADMIN
+}
+
+enum AnimalType {
+  DOG
+  CAT
+  OTHER
+}
+
+enum PetGender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum PetStatus {
+  ACTIVE
+  LOST
+  ADOPTED
+  TRANSFERRED
+  INACTIVE
+  DECEASED
+}
+
+enum QrStatus {
+  UNASSIGNED
+  ACTIVE
+  INACTIVE
+  REPLACED
+}
+
+// ─── Notification Types ───────────────────────────────────────────────────────
+
+enum NotificationType {
+  LOST_ALERT
+  FINDER_REPORT
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model Organisation {
+  id                 String             @id @default(uuid())
+  name               String
+  email              String             @unique
+  phone              String
+  address            String
+  pincode            String
+  city               String
+  state              String
+  contactPersonName  String
+  verificationStatus VerificationStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  // Relations
+  users User[]
+  pets  Pet[]
+
+  @@map("organisations")
+}
+
+enum UserType {
+  PET_PARENT
+  ORGANISATION_USER
+}
+
+model User {
+  id             String   @id @default(uuid())
+  organisationId String?
+  userType       UserType @default(ORGANISATION_USER)
+  name           String
+  email          String   @unique
+  phone          String?
+  passwordHash   String
+  role           UserRole @default(ORG_STAFF)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  pets         Pet[]         @relation("UserPets")
+
+  @@index([organisationId])
+  @@map("users")
+}
+
+model Pet {
+  id             String     @id @default(uuid())
+  publicId       String     @unique
+  organisationId String?
+  ownerId        String?
+  animalType     AnimalType
+  name           String
+  gender         PetGender
+  approxAge      String?
+  usualArea      String?
+
+  photoS3Key String?
+  status     PetStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  organisation   Organisation?   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  owner          User?           @relation("UserPets", fields: [ownerId], references: [id], onDelete: Restrict)
+  qrCode         QrCode?
+  medicalRecord  MedicalRecord?
+  finderReports  FinderReport[]
+  notifications  Notification[]
+
+  @@index([organisationId])
+  @@index([ownerId])
+  @@index([publicId])
+  @@index([status])
+  @@map("pets")
+}
+
+model MedicalRecord {
+  id        String   @id @default(uuid())
+  petId     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Vaccinations
+  rabiesVaccinated      Boolean   @default(false)
+  rabiesVaccinationDate DateTime?
+
+  nineInOneVaccinated Boolean   @default(false)
+  nineInOneDate       DateTime?
+
+  // Sterilisation
+  sterilised        Boolean   @default(false)
+  sterilisationDate DateTime?
+
+  // Additional medical info
+  allergies  String? // free text, e.g. "Pollen, dust mites"
+  treatments String? // free text, e.g. "Deworming Apr 2025, Flea treatment Jun 2025"
+  notes      String? // general medical notes
+
+  // Relations
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+  @@map("medical_records")
+}
+
+model QrCode {
+  id        String   @id @default(uuid())
+  petId     String?  @unique
+  code      String   @unique
+  shortId   String   @unique
+  passcode  String
+  s3Key     String
+  status    QrStatus @default(UNASSIGNED)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  pet Pet? @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+  @@index([code])
+  @@index([shortId])
+  @@map("qr_codes")
+}
+
+model FinderReport {
+  id           String   @id @default(uuid())
+  petId        String
+  finderName   String?
+  message      String?
+  locationText String?
+  latitude     Float?
+  longitude    Float?
+  photoS3Key   String?
+  createdAt    DateTime @default(now())
+
+  // Relations
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+  @@map("finder_reports")
+}
+
+model Notification {
+  id        String             @id @default(uuid())
+  petId     String
+  type      NotificationType
+  channel   String             @default("EMAIL")
+  status    NotificationStatus @default(PENDING)
+  payload   Json               // flexible payload: recipient email, subject, body, etc.
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime           @default(now())
+
+  // Relations
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+  @@index([status])
+  @@map("notifications")
+}

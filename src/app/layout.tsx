@@ -1,0 +1,29 @@
+import "temporal-polyfill/global";
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Fetchr — Pet QR Tag Management",
+    template: "%s | Fetchr",
+  },
+  description:
+    "Fetchr helps Pet Parents and Animal Organisations manage pet QR tags, medical records, and lost pet alerts.",
+  keywords: ["pet QR tag", "pet registration", "animal NGO", "lost pet", "pet tracker"],
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

@@ -1,0 +1,142 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { loginAction, type ActionResult } from "@/app/actions/auth";
+import { Eye, EyeOff, LogIn, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Suspense } from "react";
+
+function LoginFormInner() {
+  const [state, formAction, isPending] = useActionState<ActionResult | null, FormData>(
+    loginAction,
+    null
+  );
+  const [showPassword, setShowPassword] = useState(false);
+  const searchParams = useSearchParams();
+  const justRegistered = searchParams.get("registered") === "true";
+
+  return (
+    <div className="animate-fade-in">
+      <h1 style={{ fontSize: "1.875rem", fontWeight: 800, marginBottom: "0.5rem" }}>Welcome back</h1>
+      <p style={{ color: "var(--color-text-muted)", marginBottom: "2rem", fontSize: "0.9375rem" }}>
+        Sign in to manage your pets and QR tags.
+      </p>
+
+      {justRegistered && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            padding: "0.875rem 1rem",
+            backgroundColor: "var(--color-success-bg)",
+            border: "1px solid #bbf7d0",
+            marginBottom: "1.5rem",
+            fontSize: "0.875rem",
+            color: "var(--color-success)",
+          }}
+        >
+          <CheckCircle2 size={16} />
+          Account created! Please log in.
+        </div>
+      )}
+
+      {state?.error && (
+        <div
+          role="alert"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            padding: "0.875rem 1rem",
+            backgroundColor: "var(--color-danger-bg)",
+            border: "1px solid #fecaca",
+            marginBottom: "1.5rem",
+            fontSize: "0.875rem",
+            color: "var(--color-danger)",
+          }}
+        >
+          <AlertCircle size={16} />
+          {state.error}
+        </div>
+      )}
+
+      <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        <div className="form-group">
+          <label htmlFor="login-email" className="form-label">Email Address</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="you@example.com"
+            className="form-input"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="login-password" className="form-label">Password</label>
+          <div style={{ position: "relative" }}>
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              placeholder="••••••••"
+              className="form-input"
+              style={{ paddingRight: "2.75rem" }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: "0.75rem",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--color-text-muted)",
+                padding: 0,
+                display: "flex",
+              }}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+        </div>
+
+        <button
+          id="login-submit"
+          type="submit"
+          disabled={isPending}
+          className="btn btn-primary"
+          style={{ justifyContent: "center", marginTop: "0.5rem" }}
+        >
+          <LogIn size={16} />
+          {isPending ? "Signing in…" : "Sign In"}
+        </button>
+      </form>
+
+      <p style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+        Don&apos;t have an account?{" "}
+        <Link href="/auth/register" style={{ color: "var(--color-primary)", fontWeight: 600, textDecoration: "none" }}>
+          Create one free
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginFormInner />
+    </Suspense>
+  );
+}
