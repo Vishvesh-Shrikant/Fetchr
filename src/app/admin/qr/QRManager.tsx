@@ -84,10 +84,18 @@ function GenerateTab() {
     startTransition(async () => {
       const res = await generateQRTagsAction(count);
       setResult(res);
-      if (res.success && res.count) {
-        // Automatically download a "mock" CSV of generated codes for the warehouse
-        // Since we don't have the newly generated tags returned from the server (due to revalidatePath),
-        // we'd typically need the server to return them. For this demo we just show success.
+      if (res.success && res.tags) {
+        const data = res.tags.map(t => ({
+          ID: t.id,
+          ShortID: t.shortId,
+          Passcode: t.passcode,
+          Status: t.status,
+          CreatedAt: formatDate(t.createdAt),
+        }));
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "NewQRTags");
+        XLSX.writeFile(workbook, `fetchr_new_tags_${count}.xlsx`);
       }
     });
   };

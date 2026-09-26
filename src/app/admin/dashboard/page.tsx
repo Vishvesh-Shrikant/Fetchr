@@ -12,8 +12,8 @@ export default async function AdminDashboardPage() {
   const [usersCount, orgsCount, recentUsers, recentOrgs] = await Promise.all([
     db.user.count(),
     db.organisation.count(),
-    db.user.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
-    db.organisation.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
+    db.user.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { _count: { select: { pets: true } } } }),
+    db.organisation.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { _count: { select: { pets: true } } } }),
   ]);
 
   return (
@@ -62,6 +62,7 @@ export default async function AdminDashboardPage() {
                   <tr>
                     <th>Name</th>
                     <th>Email</th>
+                    <th>Pets</th>
                     <th>Type / Role</th>
                     <th>Joined</th>
                   </tr>
@@ -71,6 +72,7 @@ export default async function AdminDashboardPage() {
                     <tr key={u.id}>
                       <td style={{ fontWeight: 600 }}>{u.name}</td>
                       <td style={{ color: "var(--color-text-muted)" }}>{u.email}</td>
+                      <td style={{ fontWeight: 600 }}>{u._count.pets}</td>
                       <td>
                         <span className={`badge ${u.userType === "ORGANISATION_USER" ? "badge-org-user" : "badge-pet-parent"}`}>
                           {u.userType === "ORGANISATION_USER" ? "NGO" : "PARENT"}
@@ -84,7 +86,7 @@ export default async function AdminDashboardPage() {
                   ))}
                   {recentUsers.length === 0 && (
                     <tr>
-                      <td colSpan={4} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>
+                      <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>
                         No users found.
                       </td>
                     </tr>
@@ -103,6 +105,7 @@ export default async function AdminDashboardPage() {
                   <tr>
                     <th>Organisation Name</th>
                     <th>Contact Info</th>
+                    <th>Pets</th>
                     <th>Joined</th>
                   </tr>
                 </thead>
@@ -116,6 +119,7 @@ export default async function AdminDashboardPage() {
                           {o.phone && <div style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>{o.phone}</div>}
                         </div>
                       </td>
+                      <td style={{ fontWeight: 600 }}>{o._count.pets}</td>
                       <td style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>
                         {formatDate(o.createdAt)}
                       </td>
@@ -123,7 +127,7 @@ export default async function AdminDashboardPage() {
                   ))}
                   {recentOrgs.length === 0 && (
                     <tr>
-                      <td colSpan={3} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>
+                      <td colSpan={4} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>
                         No organisations found.
                       </td>
                     </tr>

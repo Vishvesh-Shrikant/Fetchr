@@ -18,7 +18,7 @@ function generatePasscode(length: number = 8) {
   return Array.from(array, (byte) => chars[byte % chars.length]).join("");
 }
 
-export async function generateQRTagsAction(count: number): Promise<AdminActionResult & { count?: number }> {
+export async function generateQRTagsAction(count: number): Promise<AdminActionResult & { count?: number, tags?: any[] }> {
   await requireSuperAdmin();
 
   if (count < 1 || count > 1000) {
@@ -41,7 +41,7 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
   });
 
   revalidatePath("/admin/qr");
-  return { success: true, count };
+  return { success: true, count, tags: tagsToCreate };
 }
 
 export async function lookupQRAction(shortId: string) {
