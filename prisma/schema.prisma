@@ -101,8 +101,15 @@ model User {
   phone          String?
   passwordHash   String
   role           UserRole @default(ORG_STAFF)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+
+  // Security & Authentication
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  isEmailVerified     Boolean   @default(false)
+  verificationToken   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
   organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
@@ -130,12 +137,12 @@ model Pet {
   updatedAt DateTime @updatedAt
 
   // Relations
-  organisation   Organisation?   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
-  owner          User?           @relation("UserPets", fields: [ownerId], references: [id], onDelete: Restrict)
-  qrCode         QrCode?
-  medicalRecord  MedicalRecord?
-  finderReports  FinderReport[]
-  notifications  Notification[]
+  organisation  Organisation?  @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  owner         User?          @relation("UserPets", fields: [ownerId], references: [id], onDelete: Restrict)
+  qrCode        QrCode?
+  medicalRecord MedicalRecord?
+  finderReports FinderReport[]
+  notifications Notification[]
 
   @@index([organisationId])
   @@index([ownerId])
@@ -217,7 +224,7 @@ model Notification {
   type      NotificationType
   channel   String             @default("EMAIL")
   status    NotificationStatus @default(PENDING)
-  payload   Json               // flexible payload: recipient email, subject, body, etc.
+  payload   Json // flexible payload: recipient email, subject, body, etc.
   sentAt    DateTime?
   error     String?
   createdAt DateTime           @default(now())
@@ -228,4 +235,18 @@ model Notification {
   @@index([petId])
   @@index([status])
   @@map("notifications")
+}
+
+// ─── Admin Activity Log ───────────────────────────────────────────────────────
+
+model AdminActivityLog {
+  id        String   @id @default(uuid())
+  adminId   String
+  action    String
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@map("admin_activity_logs")
 }

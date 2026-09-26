@@ -16,6 +16,20 @@ export type ActionResult = {
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
+import { sendEmail } from "@/lib/mailer";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL || "https://dummy.upstash.io",
+  token: process.env.KV_REST_API_TOKEN || "dummy",
+});
+// Create a new ratelimiter, that allows 10 requests per 10 seconds
+const ratelimit = new Ratelimit({
+  redis: redis,
+  limiter: Ratelimit.slidingWindow(10, "10 s"),
+});
+
 export async function loginAction(
   prevState: ActionResult | null,
   formData: FormData
@@ -27,6 +41,16 @@ export async function loginAction(
     return { error: "Email and password are required." };
   }
 
+  // Rate Limiting Check
+  try {
+    const { success } = await ratelimit.limit(`login_${email}`);
+    if (!success) {
+      return { error: "Too many login attempts. Please try again later." };
+    }
+  } catch (err) {
+    // Ignore ratelimit errors if upstash is not configured
+  }
+
   const user = await db.user.findUnique({
     where: { email },
   });
@@ -35,9 +59,48 @@ export async function loginAction(
     return { error: "Invalid email or password." };
   }
 
+  // Lockout Check
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    return { error: "Account is temporarily locked due to too many failed attempts. Try again later." };
+  }
+
   const passwordOk = await verifyHash(user.passwordHash, password);
   if (!passwordOk) {
+    const attempts = user.failedLoginAttempts + 1;
+    let lockedUntil = null;
+    
+    if (attempts >= 5) {
+      lockedUntil = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      // Trigger lockout email
+      await sendEmail({
+        to: user.email,
+        subject: "Security Alert: Account Locked",
+        html: `<p>Your account has been temporarily locked for 24 hours due to 5 consecutive failed login attempts.</p><p>If this wasn't you, please reset your password.</p>`
+      });
+    }
+
+    await db.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: attempts,
+        lockedUntil,
+      }
+    });
+
     return { error: "Invalid email or password." };
+  }
+
+  // Email Verification Check
+  if (!user.isEmailVerified) {
+    return { error: "Please verify your email address before logging in." };
+  }
+
+  // Reset failed attempts on success
+  if (user.failedLoginAttempts > 0) {
+    await db.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null }
+    });
   }
 
   const payload: JWTPayload = {
