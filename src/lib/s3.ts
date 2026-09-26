@@ -14,7 +14,7 @@ const s3 = new S3Client({
   },
 });
 
-const BUCKET = process.env.AWS_S3_BUCKET_NAME || "fetchr-pet-photos";
+const BUCKET = process.env.AWS_S3_BUCKET || process.env.AWS_S3_BUCKET_NAME || "fetchr-pet-photos";
 
 export async function uploadToS3(
   key: string,

@@ -20,7 +20,7 @@ export async function signJWT(payload: JWTPayload): Promise<string> {
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(process.env.JWT_EXPIRES_IN || "7d")
     .sign(JWT_SECRET);
 }
 

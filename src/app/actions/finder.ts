@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/prisma";
+import { sendEmail } from "@/lib/mailer";
 
 export async function submitFinderReportAction(petId: string, formData: FormData) {
   try {
@@ -19,7 +20,15 @@ export async function submitFinderReportAction(petId: string, formData: FormData
       }
     });
 
-    // 2. Create Notification
+    // 2. Fetch owner/org email
+    const pet = await db.pet.findUnique({
+      where: { id: petId },
+      include: { owner: true, organisation: true },
+    });
+
+    const recipientEmail = pet?.owner?.email || pet?.organisation?.email;
+
+    // 3. Create Notification
     await db.notification.create({
       data: {
         petId,
@@ -28,10 +37,28 @@ export async function submitFinderReportAction(petId: string, formData: FormData
           finderName: name,
           phone,
           location,
-          message
+          message,
+          recipientEmail
         }
       }
     });
+
+    // 4. Send Email
+    if (recipientEmail && pet) {
+      await sendEmail({
+        to: recipientEmail,
+        subject: `URGENT: Your pet ${pet.name} has been found!`,
+        html: `
+          <h1>Good news! Someone found ${pet.name}!</h1>
+          <p><strong>Finder's Name:</strong> ${name}</p>
+          <p><strong>Contact Phone:</strong> ${phone || "N/A"}</p>
+          <p><strong>Location Found:</strong> ${location}</p>
+          <p><strong>Message:</strong> ${message || "N/A"}</p>
+          <br/>
+          <p>Please contact the finder as soon as possible.</p>
+        `
+      });
+    }
 
     return { success: true };
   } catch (err: any) {
