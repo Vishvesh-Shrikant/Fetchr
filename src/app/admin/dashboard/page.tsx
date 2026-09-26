@@ -20,7 +20,7 @@ export default async function AdminDashboardPage() {
     <>
       <div className="page-header" style={{ backgroundColor: "#1e293b", color: "#f8fafc", borderBottom: "none" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <div style={{ padding: "0.5rem", backgroundColor: "rgba(239, 68, 68, 0.2)", borderRadius: "4px" }}>
+          <div style={{ padding: "0.5rem", backgroundColor: "rgba(239, 68, 68, 0.2)" }}>
             <ShieldAlert size={28} color="#fca5a5" />
           </div>
           <div>

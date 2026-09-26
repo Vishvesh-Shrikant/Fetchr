@@ -47,13 +47,13 @@ export function QRWizard({ pets }: QRWizardProps) {
       {/* Stepper Header */}
       <div style={{ display: "flex", borderBottom: "1px solid var(--color-border)", backgroundColor: "var(--color-bg)" }}>
         <div style={{ flex: 1, padding: "1rem 1.5rem", display: "flex", alignItems: "center", gap: "0.75rem", opacity: step === 1 ? 1 : 0.5, borderRight: "1px solid var(--color-border)" }}>
-          <div style={{ width: 28, height: 28, borderRadius: "50%", backgroundColor: step === 1 ? "var(--color-primary)" : "var(--color-border-strong)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.875rem" }}>
+          <div style={{ width: 28, height: 28, backgroundColor: step === 1 ? "var(--color-primary)" : "var(--color-border-strong)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.875rem" }}>
             1
           </div>
           <span style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Validate Tag</span>
         </div>
         <div style={{ flex: 1, padding: "1rem 1.5rem", display: "flex", alignItems: "center", gap: "0.75rem", opacity: step === 2 ? 1 : 0.5 }}>
-          <div style={{ width: 28, height: 28, borderRadius: "50%", backgroundColor: step === 2 ? "var(--color-primary)" : "var(--color-border-strong)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.875rem" }}>
+          <div style={{ width: 28, height: 28, backgroundColor: step === 2 ? "var(--color-primary)" : "var(--color-border-strong)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "0.875rem" }}>
             2
           </div>
           <span style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Assign to Pet</span>

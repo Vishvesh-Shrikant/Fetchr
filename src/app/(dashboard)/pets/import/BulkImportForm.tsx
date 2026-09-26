@@ -124,7 +124,7 @@ export function BulkImportForm() {
           </>
         ) : (
           <>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", backgroundColor: "var(--color-primary-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-primary)" }}>
+            <div style={{ width: 64, height: 64, backgroundColor: "var(--color-primary-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-primary)" }}>
               <Upload size={28} />
             </div>
             <div>

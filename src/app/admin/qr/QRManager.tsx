@@ -120,12 +120,12 @@ function GenerateTab() {
       </div>
 
       {result?.success && (
-        <div style={{ padding: "1rem", backgroundColor: "var(--color-success-bg)", color: "var(--color-success)", fontWeight: 600, borderRadius: 4 }}>
+        <div style={{ padding: "1rem", backgroundColor: "var(--color-success-bg)", color: "var(--color-success)", fontWeight: 600 }}>
           Successfully generated {result.count} new tags. Refresh the Table tab to view them.
         </div>
       )}
       {result?.error && (
-        <div style={{ padding: "1rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontWeight: 600, borderRadius: 4 }}>
+        <div style={{ padding: "1rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontWeight: 600 }}>
           {result.error}
         </div>
       )}
@@ -250,7 +250,7 @@ function ScanTab() {
             <div className="mono" style={{ fontSize: "4rem", fontWeight: 900, color: "var(--color-text)", letterSpacing: "0.1em", lineHeight: 1, marginBottom: "1.5rem" }}>
               {result.qr.passcode}
             </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: 999 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)" }}>
               <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Status:</span>
               <span className={`badge badge-${result.qr.status.toLowerCase()}`}>{result.qr.status}</span>
             </div>
