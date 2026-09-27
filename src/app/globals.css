@@ -1,46 +1,67 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-heading: "Fredoka", system-ui, sans-serif;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04);
+  --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1rem;
+  
+  --color-primary-50: #fff3ef;
+  --color-primary-100: #ffe5dd;
+  --color-primary-200: #ffc6b3;
+  --color-primary-300: #ff9d7b;
+  --color-primary-400: #fe6c3e;
+  --color-primary-500: #fb5e29;
+  --color-primary-600: #ea3e0c;
+  --color-primary-700: #c32b07;
+  --color-primary-800: #9b240e;
+  --color-primary-900: #7d2110;
+}
 /* ─── Design Tokens ─────────────────────────────────────────────────────────── */
 :root {
   /* Brand palette */
-  --color-primary:        #4f46e5;   /* Indigo-600 */
-  --color-primary-hover:  #4338ca;   /* Indigo-700 */
-  --color-primary-light:  #eef2ff;   /* Indigo-50  */
-  --color-accent:         #06b6d4;   /* Cyan-500   */
+  --color-primary:        #fb5e29;   /* primary.DEFAULT */
+  --color-primary-hover:  #ea3e0c;   /* primary.600 */
+  --color-primary-light:  #fff3ef;   /* primary.50 */
+  --color-accent:         #fb5e29;
 
   /* Neutrals */
-  --color-bg:             #fafafa;
-  --color-surface:        #ffffff;
-  --color-border:         #e5e7eb;
-  --color-border-strong:  #d1d5db;
+  --color-bg:             #ffffff;   /* background */
+  --color-surface:        #F9FAFB;   /* surface.DEFAULT */
+  --color-border:         #E5E7EB;   /* border.DEFAULT */
+  --color-border-strong:  #D1D5DB;
 
   /* Text */
-  --color-text:           #111827;
-  --color-text-muted:     #6b7280;
-  --color-text-subtle:    #9ca3af;
+  --color-text:           #000000;   /* text.DEFAULT */
+  --color-text-muted:     #6B7280;   /* text.muted */
+  --color-text-subtle:    #9CA3AF;   /* text.light */
 
   /* Semantic */
-  --color-success:        #16a34a;
-  --color-success-bg:     #dcfce7;
-  --color-danger:         #dc2626;
-  --color-danger-bg:      #fee2e2;
-  --color-warning:        #d97706;
-  --color-warning-bg:     #fef3c7;
+  --color-success:        #10B981;   /* success.DEFAULT */
+  --color-success-bg:     #D1FAE5;   /* success.light */
+  --color-danger:         #EF4444;   /* error.DEFAULT */
+  --color-danger-bg:      #FEE2E2;   /* error.light */
+  --color-warning:        #F59E0B;   /* warning.DEFAULT */
+  --color-warning-bg:     #FEF3C7;   /* warning.light */
+  --color-info:           #3B82F6;   /* info.DEFAULT */
+  --color-info-bg:        #DBEAFE;   /* info.light */
 
   /* Sidebar */
   --sidebar-width:        256px;
   --sidebar-bg:           #0f172a;   /* Slate-900  */
   --sidebar-border:       #1e293b;   /* Slate-800  */
-  --sidebar-text:         #94a3b8;   /* Slate-400  */
-  --sidebar-text-active:  #f1f5f9;   /* Slate-100  */
-  --sidebar-accent:       #4f46e5;   /* Indigo-600 */
+  --sidebar-text:         #9CA3AF;   /* text.light */
+  --sidebar-text-active:  #ffffff;
+  --sidebar-accent:       #fb5e29;   /* primary.DEFAULT */
 }
 
 /* ─── Base Reset ─────────────────────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
-  border-radius: 0 !important; /* sharp edges everywhere */
 }
 
 html {
@@ -50,7 +71,7 @@ html {
 }
 
 body {
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--color-bg);
   color: var(--color-text);
   line-height: 1.6;
@@ -62,6 +83,7 @@ code, pre, kbd, samp {
 
 /* ─── Typography ─────────────────────────────────────────────────────────────── */
 h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -80,6 +102,7 @@ h1, h2, h3, h4, h5, h6 {
   transition: all 0.15s ease;
   white-space: nowrap;
   text-decoration: none;
+  border-radius: 6px;
 }
 
 .btn:disabled {
@@ -160,6 +183,7 @@ h1, h2, h3, h4, h5, h6 {
   padding: 0.2rem 0.6rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  border-radius: 4px;
 }
 
 .badge-active    { background-color: var(--color-success-bg); color: var(--color-success); }
@@ -189,6 +213,7 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid var(--color-border-strong);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   appearance: none;
+  border-radius: 4px;
 }
 
 .form-input:focus,
@@ -264,6 +289,7 @@ h1, h2, h3, h4, h5, h6 {
   padding: 1.5rem;
   border: 1px solid var(--color-border);
   border-left: 4px solid var(--color-primary);
+  border-radius: 6px;
 }
 
 /* ─── Section divider ────────────────────────────────────────────────────────── */
@@ -397,6 +423,7 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   z-index: 50;
   padding: 0.25rem 0;
+  border-radius: 8px;
 }
 
 .dropdown-item {
@@ -448,6 +475,7 @@ h1, h2, h3, h4, h5, h6 {
   max-height: 90vh;
   overflow-y: auto;
   animation: fadeIn 0.25s ease;
+  border-radius: 8px;
 }
 
 .modal-header {
@@ -526,6 +554,7 @@ h1, h2, h3, h4, h5, h6 {
   background-color: var(--color-border);
   color: var(--color-text-muted);
   flex-shrink: 0;
+  border-radius: 9999px;
 }
 
 .step-number.active {
@@ -561,6 +590,7 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
   flex-shrink: 0;
   overflow: hidden;
+  border-radius: 9999px;
 }
 
 .avatar img {

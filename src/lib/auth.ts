@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-export type UserType = "PET_PARENT" | "ORGANISATION_USER";
+export type UserType = "PET_PARENT" | "ORGANISATION_USER" | "SYSTEM_ADMIN";
 export type UserRole = "SUPER_ADMIN" | "ORG_ADMIN" | "ORG_STAFF" | null;
 
 export interface JWTPayload {

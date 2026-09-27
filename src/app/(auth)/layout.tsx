@@ -25,16 +25,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           overflowY: "auto",
         }}
       >
-        {/* Logo */}
-        <Link
-          href="/"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", textDecoration: "none", marginBottom: "3rem" }}
-        >
-          <PawPrint size={24} color="var(--color-primary)" />
-          <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--color-text)", letterSpacing: "-0.03em" }}>
-            fetchr
-          </span>
-        </Link>
 
         {children}
       </div>
@@ -43,7 +33,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div
         style={{
           flex: 1,
-          background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0c1445 100%)",
+          backgroundColor: "var(--color-primary)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -54,65 +44,33 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         }}
         className="auth-visual-panel"
       >
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "radial-gradient(ellipse at 30% 40%, rgba(79,70,229,0.2) 0%, transparent 60%), radial-gradient(ellipse at 70% 70%, rgba(6,182,212,0.1) 0%, transparent 50%)",
-          }}
-        />
         <div style={{ position: "relative", textAlign: "center", maxWidth: 420 }}>
-          <div
-            style={{
-              fontSize: "4rem",
-              marginBottom: "2rem",
-              filter: "drop-shadow(0 0 30px rgba(79,70,229,0.4))",
-            }}
-          >
-            🐾
+          <div style={{ marginBottom: "2rem", display: "flex", justifyContent: "center" }}>
+            <Image
+              src="/images/Fetchr-White.png"
+              alt="Fetchr Logo White"
+              width={120}
+              height={36}
+              style={{ width: "auto", height: "auto", objectFit: "contain", filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.1))" }}
+              priority
+            />
           </div>
           <h2
             style={{
-              fontSize: "2rem",
+              fontSize: "1.5rem",
               fontWeight: 800,
-              color: "#f1f5f9",
+              color: "#ffffff",
               marginBottom: "1rem",
               letterSpacing: "-0.03em",
             }}
           >
             Every scan tells a story.
           </h2>
-          <p style={{ fontSize: "1.0625rem", color: "#94a3b8", lineHeight: 1.8 }}>
+          <p style={{ fontSize: "0.9375rem", color: "rgba(255, 255, 255, 0.9)", lineHeight: 1.8 }}>
             Fetchr connects a simple QR tag to a complete digital identity for your pet — medical history,
             owner contacts, and real-time lost alerts.
           </p>
-          <div style={{ marginTop: "3rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {[
-              "🔒 Secure, private pet profiles",
-              "📋 Full medical record tracking",
-              "🔔 Instant lost pet notifications",
-              "🏢 NGO bulk import & management",
-            ].map((item) => (
-              <div
-                key={item}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.75rem 1rem",
-                  backgroundColor: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  color: "#cbd5e1",
-                  fontSize: "0.9375rem",
-                  textAlign: "left",
-                }}
-              >
-                {item}
-              </div>
-            ))}
-          </div>
+
         </div>
       </div>
 

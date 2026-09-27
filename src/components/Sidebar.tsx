@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useActionState, useState } from "react";
 import {
@@ -22,18 +23,19 @@ interface NavItem {
   icon: React.ReactNode;
   label: string;
   orgOnly?: boolean;
+  petParentOnly?: boolean;
 }
 
 const defaultNavItems: NavItem[] = [
   { href: "/dashboard", icon: <LayoutDashboard size={18} />, label: "Dashboard" },
   { href: "/pets", icon: <PawPrint size={18} />, label: "My Pets" },
-  { href: "/link-qr", icon: <QrCode size={18} />, label: "Link QR Tag" },
+  { href: "/link-qr", icon: <QrCode size={18} />, label: "Link QR Tag", petParentOnly: true },
   { href: "/organisation", icon: <Building2 size={18} />, label: "Organisation", orgOnly: true },
 ];
 
 const adminNavItems: NavItem[] = [
-  { href: "/admin/dashboard", icon: <LayoutDashboard size={18} />, label: "Overview" },
-  { href: "/admin/qr", icon: <QrCode size={18} />, label: "QR Management" },
+  { href: "/superadmin", icon: <LayoutDashboard size={18} />, label: "Overview" },
+  { href: "/superadmin/qr", icon: <QrCode size={18} />, label: "QR Management" },
 ];
 
 interface SidebarProps {
@@ -74,10 +76,14 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
         }}
       >
         <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}>
-          <PawPrint size={24} color="#818cf8" />
-          <span style={{ fontSize: "1.125rem", fontWeight: 800, color: "#f1f5f9", letterSpacing: "-0.03em" }}>
-            fetchr
-          </span>
+          <Image
+            src="/images/Fetchr-White.png"
+            alt="Fetchr Logo"
+            width={90}
+            height={26}
+            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+            priority
+          />
         </Link>
         <button
           className="btn-ghost btn-icon"
@@ -97,6 +103,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
         </div>
         {navItems.map((item) => {
           if (item.orgOnly && !isOrg) return null;
+          if (item.petParentOnly && isOrg) return null;
           const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
           return (
             <Link
@@ -190,9 +197,15 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
         }}
         className="mobile-header"
       >
-        <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}>
-          <PawPrint size={20} color="#818cf8" />
-          <span style={{ fontSize: "1rem", fontWeight: 800, color: "#f1f5f9" }}>fetchr</span>
+        <Link href="/dashboard" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+          <Image
+            src="/images/Fetchr-Orange.png"
+            alt="Fetchr Logo"
+            width={80}
+            height={22}
+            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+            priority
+          />
         </Link>
         <button
           id="sidebar-open"

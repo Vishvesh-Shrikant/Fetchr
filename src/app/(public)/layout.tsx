@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PawPrint } from "lucide-react";
+import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "Fetchr — Pet QR Tag Management for Pet Parents & NGOs",
@@ -21,27 +21,31 @@ function Navbar() {
     >
       <div
         style={{
-          maxWidth: 1200,
+          maxWidth: 1400,
           margin: "0 auto",
-          padding: "0 1.5rem",
-          height: 64,
+          padding: "0 4rem",
+          height: 80,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
         }}
       >
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}>
-          <PawPrint size={28} color="var(--color-primary)" />
-          <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--color-text)", letterSpacing: "-0.03em" }}>
-            fetchr
-          </span>
+        <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+          <Image
+            src="/images/Fetchr-Orange.png"
+            alt="Fetchr Logo"
+            width={100}
+            height={30}
+            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+            priority
+          />
         </Link>
-        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-          <Link href="/auth/login" className="btn btn-secondary btn-sm">
-            Log In
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+          <Link href="/auth/login" className="btn btn-secondary" style={{ borderRadius: "2rem", padding: "0.5rem 1.5rem", border: "2px solid var(--color-text)", backgroundColor: "transparent", color: "var(--color-text)" }}>
+            Login
           </Link>
-          <Link href="/auth/register" className="btn btn-primary btn-sm">
-            Get Started
+          <Link href="/auth/register" className="btn btn-primary" style={{ borderRadius: "2rem", padding: "0.5rem 1.5rem" }}>
+            Get Started Free
           </Link>
         </div>
       </div>
@@ -55,12 +59,12 @@ function Footer() {
       style={{
         borderTop: "1px solid var(--color-border)",
         backgroundColor: "var(--color-surface)",
-        padding: "2rem 1.5rem",
+        padding: "2rem 4rem",
       }}
     >
       <div
         style={{
-          maxWidth: 1200,
+          maxWidth: 1400,
           margin: "0 auto",
           display: "flex",
           alignItems: "center",
@@ -69,22 +73,27 @@ function Footer() {
           gap: "1rem",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <PawPrint size={20} color="var(--color-primary)" />
-          <span style={{ fontWeight: 700, color: "var(--color-text)" }}>fetchr</span>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <Image
+            src="/images/Fetchr-Orange.png"
+            alt="Fetchr Logo"
+            width={80}
+            height={24}
+            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+          />
         </div>
         <div style={{ display: "flex", gap: "1.5rem" }}>
           {["Privacy Policy", "Terms of Service", "Contact"].map((item) => (
             <Link
               key={item}
               href="#"
-              style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", textDecoration: "none" }}
+              style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", textDecoration: "none", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}
             >
               {item}
             </Link>
           ))}
         </div>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-subtle)" }}>
+        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
           © {new Date().getFullYear()} Fetchr. All rights reserved.
         </p>
       </div>

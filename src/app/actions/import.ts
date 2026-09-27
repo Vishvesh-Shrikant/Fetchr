@@ -40,15 +40,13 @@ export async function bulkImportPets(formData: FormData) {
 
     const petsData = jsonData.map((row: any) => {
       // Map row keys to our schema. Ensure you handle missing fields
-      const animalType = String(row.Type || row.AnimalType || "DOG").toUpperCase();
       const gender = String(row.Gender || "UNKNOWN").toUpperCase();
-      
-      const validAnimalTypes = ["DOG", "CAT", "OTHER"];
       const validGenders = ["MALE", "FEMALE", "UNKNOWN"];
 
       return {
+        id: nanoid(),
         name: String(row.Name || "Unknown Pet"),
-        animalType: validAnimalTypes.includes(animalType) ? (animalType as any) : "OTHER",
+        animalType: "DOG" as any,
         gender: validGenders.includes(gender) ? (gender as any) : "UNKNOWN",
         approxAge: row.Age ? String(row.Age) : null,
         usualArea: row.Area ? String(row.Area) : null,
@@ -58,10 +56,31 @@ export async function bulkImportPets(formData: FormData) {
       };
     });
 
-    // Prisma 7 supports createMany
-    const result = await db.pet.createMany({
-      data: petsData,
-      skipDuplicates: true,
+    const qrsData = petsData.map((pet) => {
+      const shortId = nanoid(8);
+      const code = nanoid(16);
+      return {
+        petId: pet.id,
+        shortId,
+        code,
+        passcode: nanoid(6).toUpperCase(),
+        s3Key: `qrs/${shortId}.png`,
+        status: "PENDING_PRINT" as any,
+      };
+    });
+
+    const result = await db.$transaction(async (tx) => {
+      const petsResult = await tx.pet.createMany({
+        data: petsData,
+        skipDuplicates: true,
+      });
+
+      await tx.qrCode.createMany({
+        data: qrsData,
+        skipDuplicates: true,
+      });
+
+      return petsResult;
     });
 
     revalidatePath("/pets");

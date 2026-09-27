@@ -46,6 +46,7 @@ enum PetStatus {
 
 enum QrStatus {
   UNASSIGNED
+  PENDING_PRINT
   ACTIVE
   INACTIVE
   REPLACED
@@ -90,6 +91,7 @@ model Organisation {
 enum UserType {
   PET_PARENT
   ORGANISATION_USER
+  SYSTEM_ADMIN
 }
 
 model User {

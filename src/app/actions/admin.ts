@@ -40,7 +40,7 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
     data: tagsToCreate
   });
 
-  revalidatePath("/admin/qr");
+  revalidatePath("/superadmin/qr");
   return { success: true, count, tags: tagsToCreate };
 }
 
@@ -51,4 +51,14 @@ export async function lookupQRAction(shortId: string) {
   if (!qr) return { success: false, error: "QR Tag not found." };
 
   return { success: true, qr };
+}
+
+export async function bulkUpdateQRStatusAction(qrIds: string[], status: "ACTIVE" | "PENDING_PRINT") {
+  await requireSuperAdmin();
+  await db.qrCode.updateMany({
+    where: { id: { in: qrIds } },
+    data: { status }
+  });
+  revalidatePath("/superadmin/qr");
+  return { success: true };
 }

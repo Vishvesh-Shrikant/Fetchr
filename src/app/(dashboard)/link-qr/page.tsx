@@ -12,11 +12,14 @@ export default async function LinkQRPage() {
   const session = await getSession();
   if (!session) redirect("/auth/login");
 
+  if (session.userType === "ORGANISATION_USER") {
+    // NGOs do not link QRs manually, they are generated automatically
+    redirect("/dashboard/pets");
+  }
+
   // Fetch user's active pets to offer as link options
   const pets = await db.pet.findMany({
-    where: session.userType === "ORGANISATION_USER" && session.organisationId
-      ? { organisationId: session.organisationId }
-      : { ownerId: session.userId },
+    where: { ownerId: session.userId },
     select: { id: true, name: true, photoS3Key: true },
     orderBy: { createdAt: "desc" },
   });

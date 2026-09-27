@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { generateQRTagsAction, lookupQRAction } from "@/app/actions/admin";
+import { useState, useTransition, useMemo } from "react";
+import { generateQRTagsAction, lookupQRAction, bulkUpdateQRStatusAction } from "@/app/actions/admin";
 import * as XLSX from "xlsx";
 import { Download, PlusCircle, Search, QrCode, ClipboardList, PackageSearch, AlertCircle } from "lucide-react";
 import { formatDate } from "@/lib/utils";
@@ -144,8 +144,40 @@ function GenerateTab() {
 // ─── Table Tab ────────────────────────────────────────────────────────────────
 
 function TableTab({ recentTags }: { recentTags: QRTag[] }) {
+  const [filterStatus, setFilterStatus] = useState<string>("ALL");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isUpdating, startTransition] = useTransition();
+
+  const filteredTags = useMemo(() => {
+    if (filterStatus === "ALL") return recentTags;
+    return recentTags.filter(t => t.status === filterStatus);
+  }, [recentTags, filterStatus]);
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredTags.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredTags.map(t => t.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedIds(next);
+  };
+
+  const handleBulkUpdate = (status: "ACTIVE" | "PENDING_PRINT") => {
+    if (selectedIds.size === 0) return;
+    startTransition(async () => {
+      await bulkUpdateQRStatusAction(Array.from(selectedIds), status);
+      setSelectedIds(new Set()); // clear selection after update
+    });
+  };
+
   const downloadCSV = () => {
-    const data = recentTags.map(t => ({
+    const data = filteredTags.map(t => ({
       ID: t.id,
       ShortID: t.shortId,
       Passcode: t.passcode,
@@ -160,15 +192,47 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
 
   return (
     <div>
-      <div style={{ padding: "1rem 1.5rem", borderBottom: "1px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h3 style={{ fontWeight: 700 }}>Recent 100 Tags</h3>
-        <button onClick={downloadCSV} className="btn btn-secondary btn-sm">
-          <Download size={14} /> Export to Excel
-        </button>
+      <div style={{ padding: "1rem 1.5rem", borderBottom: "1px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+          <h3 style={{ fontWeight: 700 }}>Recent Tags</h3>
+          <select 
+            value={filterStatus} 
+            onChange={(e) => { setFilterStatus(e.target.value); setSelectedIds(new Set()); }}
+            className="form-input" 
+            style={{ width: "auto", padding: "0.25rem 2rem 0.25rem 0.75rem", fontSize: "0.875rem" }}
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="PENDING_PRINT">Pending Print</option>
+            <option value="UNASSIGNED">Unassigned</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {selectedIds.size > 0 && (
+            <button 
+              onClick={() => handleBulkUpdate("ACTIVE")} 
+              disabled={isUpdating}
+              className="btn btn-primary btn-sm"
+            >
+              {isUpdating ? "Updating..." : `Mark ${selectedIds.size} as Active`}
+            </button>
+          )}
+          <button onClick={downloadCSV} className="btn btn-secondary btn-sm">
+            <Download size={14} /> Export to Excel
+          </button>
+        </div>
       </div>
       <table className="data-table">
         <thead>
           <tr>
+            <th style={{ width: "40px" }}>
+              <input 
+                type="checkbox" 
+                checked={filteredTags.length > 0 && selectedIds.size === filteredTags.length}
+                onChange={toggleSelectAll}
+              />
+            </th>
             <th>Short ID</th>
             <th>Passcode</th>
             <th>Status</th>
@@ -176,8 +240,15 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
           </tr>
         </thead>
         <tbody>
-          {recentTags.map((tag) => (
-            <tr key={tag.id}>
+          {filteredTags.map((tag) => (
+            <tr key={tag.id} className={selectedIds.has(tag.id) ? "selected-row" : ""}>
+              <td>
+                <input 
+                  type="checkbox" 
+                  checked={selectedIds.has(tag.id)}
+                  onChange={() => toggleSelect(tag.id)}
+                />
+              </td>
               <td style={{ fontFamily: "monospace", fontSize: "1rem", fontWeight: 700, letterSpacing: "0.1em" }}>{tag.shortId}</td>
               <td style={{ fontFamily: "monospace", color: "var(--color-text-muted)" }}>{tag.passcode}</td>
               <td>
@@ -186,9 +257,9 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
               <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{formatDate(tag.createdAt)}</td>
             </tr>
           ))}
-          {recentTags.length === 0 && (
+          {filteredTags.length === 0 && (
             <tr>
-              <td colSpan={4} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>No tags found.</td>
+              <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>No tags found.</td>
             </tr>
           )}
         </tbody>
