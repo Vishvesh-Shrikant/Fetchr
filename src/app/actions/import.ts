@@ -58,7 +58,7 @@ export async function bulkImportPets(formData: FormData) {
       };
     });
 
-    const qrsData = [];
+    const qrsData: any[] = [];
     for (const pet of petsData) {
       const shortId = nanoid(6).toUpperCase();
       const code = nanoid();
