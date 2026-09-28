@@ -14,11 +14,12 @@ interface PetOption {
 
 interface QRWizardProps {
   pets: PetOption[];
+  initialTag?: string;
 }
 
 const initialValidateState = { success: false, error: "" };
 
-export function QRWizard({ pets }: QRWizardProps) {
+export function QRWizard({ pets, initialTag }: QRWizardProps) {
   const router = useRouter();
   const [validateState, validateAction, isValidating] = useActionState(validateQRAction, initialValidateState);
   
@@ -78,10 +79,18 @@ export function QRWizard({ pets }: QRWizardProps) {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: 400, margin: "0 auto" }}>
-            <div className="form-group">
-              <label htmlFor="shortId" className="form-label">Short ID</label>
-              <input type="text" id="shortId" name="shortId" className="form-input mono" placeholder="e.g. A1B2C3" maxLength={6} required style={{ textTransform: "uppercase", fontSize: "1.25rem", textAlign: "center", letterSpacing: "0.2em" }} />
-            </div>
+            {initialTag ? (
+              <div className="form-group" style={{ textAlign: "center", marginBottom: "1rem" }}>
+                <span style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>Linking Tag</span>
+                <div style={{ fontSize: "1.5rem", fontWeight: 900, fontFamily: "monospace", letterSpacing: "0.2em" }}>{initialTag}</div>
+                <input type="hidden" name="shortId" value={initialTag} />
+              </div>
+            ) : (
+              <div className="form-group">
+                <label htmlFor="shortId" className="form-label">Short ID</label>
+                <input type="text" id="shortId" name="shortId" className="form-input mono" placeholder="e.g. A1B2C3" maxLength={6} required style={{ textTransform: "uppercase", fontSize: "1.25rem", textAlign: "center", letterSpacing: "0.2em" }} />
+              </div>
+            )}
             
             <div className="form-group">
               <label htmlFor="passcode" className="form-label">Passcode</label>

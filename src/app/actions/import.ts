@@ -5,6 +5,8 @@ import { db } from "@/lib/prisma";
 import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { nanoid } from "nanoid";
+import QRCode from "qrcode";
+import { uploadToS3 } from "@/lib/s3";
 
 export async function bulkImportPets(formData: FormData) {
   const session = await getSession();
@@ -56,17 +58,34 @@ export async function bulkImportPets(formData: FormData) {
       };
     });
 
-    const qrsData = petsData.map((pet) => {
+    const qrsData = [];
+    for (const pet of petsData) {
       const shortId = nanoid(6).toUpperCase();
-      return {
+      const code = nanoid();
+      const passcode = nanoid(6).toUpperCase();
+
+      const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
+      let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
+      
+      svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
+        const newH = parseInt(h) + 6;
+        return `viewBox="0 0 ${w} ${newH}"`;
+      });
+      svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="4" fill="black">${shortId}</text></svg>`);
+      
+      const s3Key = `qrcodes/${shortId}.svg`;
+      const buffer = Buffer.from(svg);
+      const s3Url = await uploadToS3(s3Key, buffer, "image/svg+xml");
+
+      qrsData.push({
         petId: pet.id,
         shortId,
-        code: nanoid(),
-        passcode: nanoid(6).toUpperCase(),
-        s3Key: `qrs/${shortId}.png`,
+        code,
+        passcode,
+        s3Key: s3Url,
         status: "PENDING_PRINT" as any,
-      };
-    });
+      });
+    }
 
     const result = await db.$transaction(async (tx) => {
       const petsResult = await tx.pet.createMany({

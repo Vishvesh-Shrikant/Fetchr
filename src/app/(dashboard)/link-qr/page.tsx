@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Link QR Tag",
 };
 
-export default async function LinkQRPage() {
+export default async function LinkQRPage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/auth/login");
 
@@ -16,6 +16,8 @@ export default async function LinkQRPage() {
     // NGOs do not link QRs manually, they are generated automatically
     redirect("/dashboard/pets");
   }
+
+  const { tag } = await searchParams;
 
   // Fetch user's active pets to offer as link options
   const pets = await db.pet.findMany({
@@ -34,7 +36,7 @@ export default async function LinkQRPage() {
       </div>
 
       <div style={{ padding: "2rem", maxWidth: 640 }}>
-        <QRWizard pets={pets} />
+        <QRWizard pets={pets} initialTag={tag} />
       </div>
     </>
   );

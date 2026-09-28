@@ -1,5 +1,5 @@
 import { db } from "@/lib/prisma";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import { 
   AlertTriangle, 
@@ -31,8 +31,13 @@ export default async function PublicPetProfile({ params }: { params: { shortId: 
     }
   });
 
-  if (!qr || !qr.pet) {
+  if (!qr) {
     return notFound();
+  }
+
+  // If the tag exists but has no pet yet, redirect to the linking flow
+  if (!qr.pet || qr.status === "UNASSIGNED" || qr.status === "PENDING_PRINT") {
+    redirect(`/link-qr?tag=${shortId}`);
   }
 
   const pet = qr.pet;

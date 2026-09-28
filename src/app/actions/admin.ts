@@ -5,6 +5,8 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { nanoid } from "nanoid";
 import { generateShortId } from "@/lib/utils";
+import QRCode from "qrcode";
+import { uploadToS3 } from "@/lib/s3";
 
 export type AdminActionResult = {
   success: boolean;
@@ -25,20 +27,47 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
     return { success: false, error: "Count must be between 1 and 1000." };
   }
 
-  const tagsToCreate = Array.from({ length: count }).map(() => ({
-    id: nanoid(),
-    shortId: generateShortId(6),
-    passcode: generatePasscode(8),
-    code: nanoid(),
-    s3Key: "",
-    status: "UNASSIGNED" as const,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  }));
+  const tagsToCreate = [];
+  
+  for (let i = 0; i < count; i++) {
+    const id = nanoid();
+    const shortId = generateShortId(6);
+    const passcode = generatePasscode(8);
+    const code = nanoid();
+    
+    const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
+    let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
+    
+    // Expand SVG viewBox and inject text
+    svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
+      const newH = parseInt(h) + 6;
+      return `viewBox="0 0 ${w} ${newH}"`;
+    });
+    // The default QRCode SVG has a path, we insert text before </svg>
+    svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="4" fill="black">${shortId}</text></svg>`);
+    
+    const s3Key = `qrcodes/${shortId}.svg`;
+    const buffer = Buffer.from(svg);
+    const s3Url = await uploadToS3(s3Key, buffer, "image/svg+xml");
+    
+    tagsToCreate.push({
+      id,
+      shortId,
+      passcode,
+      code,
+      s3Key: s3Url,
+      status: "UNASSIGNED" as const,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
 
-  await db.qrCode.createMany({
-    data: tagsToCreate
-  });
+  // Batch insert into DB
+  const BATCH_SIZE = 50;
+  for (let i = 0; i < tagsToCreate.length; i += BATCH_SIZE) {
+    const batch = tagsToCreate.slice(i, i + BATCH_SIZE);
+    await db.qrCode.createMany({ data: batch });
+  }
 
   revalidatePath("/superadmin/qr");
   return { success: true, count, tags: tagsToCreate };

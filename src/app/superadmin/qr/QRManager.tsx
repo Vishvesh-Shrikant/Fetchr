@@ -12,6 +12,7 @@ interface QRTag {
   passcode: string;
   status: string;
   petId: string | null;
+  s3Key: string;
   createdAt: any;
 }
 
@@ -90,6 +91,7 @@ function GenerateTab() {
           ShortID: t.shortId,
           Passcode: t.passcode,
           Status: t.status,
+          ImageURL: t.s3Key,
           CreatedAt: formatDate(t.createdAt),
         }));
         const worksheet = XLSX.utils.json_to_sheet(data);
@@ -182,6 +184,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
       ShortID: t.shortId,
       Passcode: t.passcode,
       Status: t.status,
+      ImageURL: t.s3Key,
       CreatedAt: formatDate(t.createdAt),
     }));
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -236,6 +239,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
             <th>Short ID</th>
             <th>Passcode</th>
             <th>Status</th>
+            <th>Image</th>
             <th>Created</th>
           </tr>
         </thead>
@@ -253,6 +257,13 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
               <td style={{ fontFamily: "monospace", color: "var(--color-text-muted)" }}>{tag.passcode}</td>
               <td>
                 <span className={`badge badge-${tag.status.toLowerCase()}`}>{tag.status}</span>
+              </td>
+              <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
+                {tag.s3Key ? (
+                  <a href={tag.s3Key} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>View QR</a>
+                ) : (
+                  "—"
+                )}
               </td>
               <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{formatDate(tag.createdAt)}</td>
             </tr>
