@@ -13,6 +13,8 @@ export type PetActionResult = {
   error?: string;
 };
 
+import { sendEmail } from "@/lib/mailer";
+
 const AnimalTypes = ["DOG", "CAT", "OTHER"] as const;
 const Genders = ["MALE", "FEMALE", "UNKNOWN"] as const;
 const PetStatuses = ["ACTIVE", "LOST", "ADOPTED", "TRANSFERRED", "INACTIVE", "DECEASED"] as const;
@@ -102,6 +104,20 @@ export async function createPetAction(
       }
     });
   });
+
+  if (session.userType === "ORGANISATION_USER" && session.organisationId) {
+    const org = await db.organisation.findUnique({ where: { id: session.organisationId } });
+    const superAdmin = await db.user.findFirst({ where: { role: "SUPER_ADMIN" } });
+    if (org && superAdmin) {
+      await sendEmail({
+        to: superAdmin.email,
+        subject: `New Pet Added by ${org.name}`,
+        html: `<p>Hello Super Admin,</p>
+               <p>The organisation <strong>${org.name}</strong> has just added a new pet named <strong>${d.name}</strong> (${d.animalType}).</p>
+               <p>Log in to your dashboard to view the details.</p>`
+      });
+    }
+  }
 
   revalidatePath("/pets");
   revalidatePath("/dashboard");
@@ -200,6 +216,32 @@ export async function updatePetAction(
   redirect(`/pets/${petId}`);
 }
 
+// ─── Toggle Lost/Found Status ────────────────────────────────────────────────
+
+export async function toggleLostStatusAction(petId: string): Promise<PetActionResult> {
+  const session = await requireSession();
+
+  const pet = await db.pet.findUnique({ where: { id: petId } });
+  if (!pet) return { success: false, error: "Pet not found." };
+  const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
+  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  if (!isOwner && !isOrgMember) {
+    return { success: false, error: "Permission denied." };
+  }
+
+  const newStatus = pet.status === "LOST" ? "ACTIVE" : "LOST";
+
+  await db.pet.update({
+    where: { id: petId },
+    data: { status: newStatus },
+  });
+
+  revalidatePath(`/pets/${petId}`);
+  revalidatePath("/pets");
+  revalidatePath("/dashboard");
+  return { success: true };
+}
+
 // ─── Deactivate Pet ──────────────────────────────────────────────────────────
 
 export async function deactivatePetAction(petId: string): Promise<PetActionResult> {
@@ -207,7 +249,9 @@ export async function deactivatePetAction(petId: string): Promise<PetActionResul
 
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
-  if (pet.ownerId !== session.userId && pet.organisationId !== session.organisationId) {
+  const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
+  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
 
@@ -228,7 +272,9 @@ export async function deletePetAction(petId: string): Promise<PetActionResult> {
 
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
-  if (pet.ownerId !== session.userId && pet.organisationId !== session.organisationId) {
+  const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
+  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
   if (pet.status !== "INACTIVE") {
@@ -262,5 +308,5 @@ export async function deletePetAction(petId: string): Promise<PetActionResult> {
 
   revalidatePath("/pets");
   revalidatePath("/dashboard");
-  redirect("/pets");
+  return { success: true };
 }

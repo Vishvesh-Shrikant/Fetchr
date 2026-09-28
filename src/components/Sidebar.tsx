@@ -15,6 +15,7 @@ import {
   X,
   ChevronRight,
   FileSpreadsheet,
+  UserCircle,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 
@@ -31,6 +32,7 @@ const defaultNavItems: NavItem[] = [
   { href: "/pets", icon: <PawPrint size={18} />, label: "My Pets" },
   { href: "/link-qr", icon: <QrCode size={18} />, label: "Link QR Tag", petParentOnly: true },
   { href: "/organisation", icon: <Building2 size={18} />, label: "Organisation", orgOnly: true },
+  { href: "/settings", icon: <UserCircle size={18} />, label: "Settings" },
 ];
 
 const adminNavItems: NavItem[] = [
@@ -81,7 +83,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
             alt="Fetchr Logo"
             width={90}
             height={26}
-            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+            style={{ width: "auto", height: 26, objectFit: "contain" }}
             priority
           />
         </Link>
@@ -203,7 +205,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
             alt="Fetchr Logo"
             width={80}
             height={22}
-            style={{ width: "auto", height: "auto", objectFit: "contain" }}
+            style={{ width: "auto", height: 22, objectFit: "contain" }}
             priority
           />
         </Link>

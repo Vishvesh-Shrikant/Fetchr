@@ -402,3 +402,41 @@ export async function verifyEmailAction(token: string): Promise<ActionResult> {
 
   return { success: true };
 }
+
+// ─── Resend Verification ──────────────────────────────────────────────────────
+
+export async function resendVerificationAction(
+  prevState: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const email = (formData.get("email") as string)?.toLowerCase().trim();
+  if (!email) return { error: "Email is required." };
+
+  const user = await db.user.findUnique({ where: { email } });
+  if (!user) {
+    return { success: true }; 
+  }
+
+  if (user.isEmailVerified) {
+    return { error: "Email is already verified. Please log in." };
+  }
+
+  const verificationToken = nanoid(32);
+  await db.user.update({
+    where: { id: user.id },
+    data: { verificationToken },
+  });
+
+  const verifyLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken}`;
+  await sendEmail({
+    to: user.email,
+    subject: "Verify your Fetchr account",
+    html: `
+      <p>Hi ${user.name},</p>
+      <p>Please verify your email address by clicking the link below:</p>
+      <a href="${verifyLink}">Verify Email</a>
+    `
+  });
+
+  return { success: true };
+}

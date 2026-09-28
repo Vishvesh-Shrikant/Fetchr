@@ -58,17 +58,16 @@ export default async function LandingPage() {
 
   return (
     <div style={{ backgroundColor: "#ffffff", minHeight: "calc(100vh - 80px)", overflow: "hidden" }}>
-      <div style={{ maxWidth: 1400, margin: "2rem auto", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2rem", padding: "0 2rem" }}>
-        
+    <div className="landing-hero-flex" style={{ maxWidth: 1400, margin: "2rem auto", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2rem", padding: "0 2rem" }}>
         {/* Left Column */}
-        <div style={{ flex: "1 1 500px", paddingRight: "2rem" }}>
+        <div className="landing-hero-left" style={{ flex: "1 1 500px", paddingRight: "2rem" }}>
           
           <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", backgroundColor: "#fff0eb", color: "var(--color-primary)", padding: "0.5rem 1rem", borderRadius: "2rem", fontSize: "0.875rem", fontWeight: 600, marginBottom: "2rem" }}>
             <Heart size={16} />
             For Pet Parents & NGOs
           </div>
 
-          <h1 style={{ fontSize: "clamp(3.5rem, 5vw, 5rem)", fontWeight: 900, lineHeight: 1.1, color: "#111827", marginBottom: "1.5rem", letterSpacing: "-0.03em" }}>
+          <h1 className="landing-h1" style={{ fontSize: "clamp(3.5rem, 5vw, 5rem)", fontWeight: 900, lineHeight: 1.1, color: "#111827", marginBottom: "1.5rem", letterSpacing: "-0.03em" }}>
             Smart Tags.<br />
             Every Pet.<br />
             <span style={{ color: "var(--color-primary)" }}>Total Safety.</span>
@@ -78,7 +77,7 @@ export default async function LandingPage() {
             Whether you're a loving pet parent or a dedicated animal welfare organisation, Fetchr keeps pets safe, connected, and healthy with unique digital QR profiles.
           </p>
 
-          <div style={{ display: "flex", gap: "1.5rem", marginBottom: "3.5rem", flexWrap: "wrap", maxWidth: 500, justifyContent: "space-between" }}>
+          <div className="landing-features" style={{ display: "flex", gap: "1.5rem", marginBottom: "3.5rem", flexWrap: "wrap", maxWidth: 500, justifyContent: "space-between" }}>
             {[
               { icon: <ShieldCheck size={24} strokeWidth={1.5} />, label: "DIGITAL\nPROFILES" },
               { icon: <Activity size={24} strokeWidth={1.5} />, label: "HEALTH & VAX" },
@@ -113,7 +112,7 @@ export default async function LandingPage() {
         </div>
 
         {/* Right Column */}
-        <div style={{ flex: "1 1 500px", position: "relative", display: "flex", justifyContent: "flex-end" }}>
+        <div className="landing-hero-right" style={{ flex: "1 1 500px", position: "relative", display: "flex", justifyContent: "flex-end" }}>
           <div style={{ position: "relative", width: "100%", maxWidth: 650, aspectRatio: "4/5", borderRadius: "3rem", overflow: "hidden", zIndex: 1 }}>
             <Image
               src="/images/hero-dog.jpg"
@@ -127,7 +126,7 @@ export default async function LandingPage() {
           </div>
           
           {/* Floating SCAN ME Card */}
-          <div style={{ position: "absolute", bottom: "-1.5rem", left: "-3rem", backgroundColor: "#ffffff", padding: "1.5rem", borderRadius: "1.5rem", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", display: "flex", alignItems: "center", gap: "1rem", maxWidth: 300, zIndex: 10 }}>
+          <div className="landing-scan-card" style={{ position: "absolute", bottom: "-1.5rem", left: "-3rem", backgroundColor: "#ffffff", padding: "1.5rem", borderRadius: "1.5rem", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", display: "flex", alignItems: "center", gap: "1rem", maxWidth: 300, zIndex: 10 }}>
             <div style={{ flexShrink: 0 }}>
               <img 
                 src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=FetchrSecureQR" 

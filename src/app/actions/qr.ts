@@ -68,7 +68,9 @@ export async function assignQRToPetAction(qrId: string, petId: string): Promise<
     return { success: false, error: "QR tag is already linked." };
   }
 
-  if (pet.ownerId !== session.userId && pet.organisationId !== session.organisationId) {
+  const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
+  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
 
@@ -87,5 +89,5 @@ export async function assignQRToPetAction(qrId: string, petId: string): Promise<
   });
 
   revalidatePath(`/pets/${petId}`);
-  redirect(`/pets/${petId}`);
+  return { success: true };
 }

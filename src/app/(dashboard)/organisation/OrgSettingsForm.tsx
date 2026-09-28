@@ -9,6 +9,10 @@ interface OrgSettingsFormProps {
     name: string;
     email: string;
     phone: string;
+    address: string;
+    city: string;
+    state: string;
+    pincode: string;
   };
 }
 
@@ -54,6 +58,29 @@ export function OrgSettingsForm({ initialData }: OrgSettingsFormProps) {
       <div className="form-group">
         <label htmlFor="phone" className="form-label">Public Support Phone</label>
         <input type="tel" id="phone" name="phone" className="form-input" placeholder="+91 9876543210" defaultValue={initialData.phone} />
+      </div>
+
+      <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginTop: "1rem", marginBottom: "0.5rem" }}>Address Details</h3>
+      
+      <div className="form-group">
+        <label htmlFor="address" className="form-label">Street Address</label>
+        <input type="text" id="address" name="address" className="form-input" placeholder="123 Main St" defaultValue={initialData.address} />
+      </div>
+      
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+        <div className="form-group">
+          <label htmlFor="city" className="form-label">City</label>
+          <input type="text" id="city" name="city" className="form-input" placeholder="Bangalore" defaultValue={initialData.city} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="state" className="form-label">State</label>
+          <input type="text" id="state" name="state" className="form-input" placeholder="Karnataka" defaultValue={initialData.state} />
+        </div>
+      </div>
+      
+      <div className="form-group" style={{ maxWidth: "200px" }}>
+        <label htmlFor="pincode" className="form-label">Pincode</label>
+        <input type="text" id="pincode" name="pincode" className="form-input" placeholder="560001" defaultValue={initialData.pincode} />
       </div>
 
       <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: "1.5rem", marginTop: "1rem", display: "flex", justifyContent: "flex-end" }}>

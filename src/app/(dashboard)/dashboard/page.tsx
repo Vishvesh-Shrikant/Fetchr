@@ -126,6 +126,7 @@ export default async function DashboardPage() {
       <div style={{ padding: "2rem" }}>
         {/* ── Stat Blocks ──────────────────────────────────────────────────── */}
         <div
+          className="stat-grid-mobile"
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",

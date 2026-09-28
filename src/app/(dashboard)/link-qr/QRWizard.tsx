@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, useEffect } from "react";
 import { validateQRAction, assignQRToPetAction } from "@/app/actions/qr";
 import Link from "next/link";
 import { QrCode, ArrowRight, CheckCircle2, PawPrint } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface PetOption {
   id: string;
@@ -18,6 +19,7 @@ interface QRWizardProps {
 const initialValidateState = { success: false, error: "" };
 
 export function QRWizard({ pets }: QRWizardProps) {
+  const router = useRouter();
   const [validateState, validateAction, isValidating] = useActionState(validateQRAction, initialValidateState);
   
   const [step, setStep] = useState(1);
@@ -25,11 +27,13 @@ export function QRWizard({ pets }: QRWizardProps) {
   const [isAssigning, startAssigning] = useTransition();
   const [assignError, setAssignError] = useState<string | null>(null);
 
-  // If validation succeeds, move to step 2 automatically
-  if (validateState.success && validateState.qrId && step === 1) {
-    setQrId(validateState.qrId);
-    setStep(2);
-  }
+  useEffect(() => {
+    // If validation succeeds, move to step 2 automatically
+    if (validateState.success && validateState.qrId && step === 1) {
+      setQrId(validateState.qrId);
+      setStep(2);
+    }
+  }, [validateState, step]);
 
   const handleAssign = (petId: string) => {
     if (!qrId) return;
@@ -37,6 +41,8 @@ export function QRWizard({ pets }: QRWizardProps) {
       const res = await assignQRToPetAction(qrId, petId);
       if (!res.success) {
         setAssignError(res.error || "Failed to link QR tag.");
+      } else {
+        router.push(`/pets/${petId}`);
       }
     });
   };

@@ -55,6 +55,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
       select: {
         id: true, name: true, animalType: true, gender: true,
         status: true, photoS3Key: true, publicId: true, createdAt: true,
+        qrCode: { select: { shortId: true } }
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
@@ -93,7 +94,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
       {/* Filters */}
       <div
         style={{
-          padding: "1rem 2rem",
+          padding: "0.75rem 1rem",
           borderBottom: "1px solid var(--color-border)",
           backgroundColor: "var(--color-surface)",
           display: "flex",
@@ -140,53 +141,55 @@ export default async function PetsListPage({ searchParams }: PageProps) {
             </Link>
           </div>
         ) : (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Pet</th>
-                <th>ID / Type</th>
-                <th>Status</th>
-                <th>Added</th>
-                <th style={{ width: 40 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {petsResult.map((pet) => (
-                <tr key={pet.id}>
-                  <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                      <div className="avatar">
-                        {pet.photoS3Key ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={pet.photoS3Key} alt={pet.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        ) : (
-                          <span style={{ fontSize: "0.875rem" }}>🐾</span>
-                        )}
-                      </div>
-                      <div>
-                        <p style={{ fontWeight: 600, fontSize: "0.9375rem" }}>{pet.name}</p>
-                        <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontFamily: "monospace" }}>
-                          {pet.publicId.slice(0, 12)}…
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td style={{ color: "var(--color-text-muted)", fontSize: "0.875rem", textTransform: "capitalize" }}>
-                    {pet.animalType.toLowerCase()} · {pet.gender.toLowerCase()}
-                  </td>
-                  <td>
-                    <span className={`badge ${STATUS_BADGE[pet.status] || "badge-inactive"}`}>{pet.status}</span>
-                  </td>
-                  <td style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>
-                    {formatDate(pet.createdAt)}
-                  </td>
-                  <td>
-                    <PetActionsDropdown petId={pet.id} petName={pet.name} petStatus={pet.status} publicId={pet.publicId} />
-                  </td>
+          <div className="data-table-wrapper">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Pet</th>
+                  <th>ID / Type</th>
+                  <th>Status</th>
+                  <th>Added</th>
+                  <th style={{ width: 40 }}></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {petsResult.map((pet) => (
+                  <tr key={pet.id}>
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <div className="avatar">
+                          {pet.photoS3Key ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={pet.photoS3Key} alt={pet.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          ) : (
+                            <span style={{ fontSize: "0.875rem" }}>🐾</span>
+                          )}
+                        </div>
+                        <div>
+                          <p style={{ fontWeight: 600, fontSize: "0.9375rem" }}>{pet.name}</p>
+                          <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontFamily: "monospace" }}>
+                            {pet.publicId.slice(0, 12)}…
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ color: "var(--color-text-muted)", fontSize: "0.875rem", textTransform: "capitalize" }}>
+                      {pet.animalType.toLowerCase()} · {pet.gender.toLowerCase()}
+                    </td>
+                    <td>
+                      <span className={`badge ${STATUS_BADGE[pet.status] || "badge-inactive"}`}>{pet.status}</span>
+                    </td>
+                    <td style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>
+                      {formatDate(pet.createdAt)}
+                    </td>
+                    <td>
+                      <PetActionsDropdown petId={pet.id} petName={pet.name} petStatus={pet.status} publicId={pet.publicId} shortId={pet.qrCode?.shortId} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

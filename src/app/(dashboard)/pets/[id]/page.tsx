@@ -83,7 +83,7 @@ export default async function PetDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <div style={{ padding: "2rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
+      <div className="pet-detail-grid" style={{ padding: "2rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
         {/* ── Left column: Photo + Basic Info ─────────────────────────── */}
         <div>
           {/* Photo */}

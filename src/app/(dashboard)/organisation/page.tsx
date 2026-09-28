@@ -34,6 +34,10 @@ export default async function OrganisationSettingsPage() {
             name: org.name,
             email: org.email || "",
             phone: org.phone || "",
+            address: org.address || "",
+            city: org.city || "",
+            state: org.state || "",
+            pincode: org.pincode || "",
           }}
         />
       </div>

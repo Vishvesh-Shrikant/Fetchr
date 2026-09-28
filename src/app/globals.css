@@ -604,3 +604,145 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--color-border-strong); }
 ::-webkit-scrollbar-thumb:hover { background: var(--color-text-subtle); }
+
+/* ─── Responsive: Mobile-first improvements ──────────────────────────────── */
+@media (max-width: 768px) {
+  /* Dashboard main content has no left margin (sidebar is hidden) */
+  .dashboard-main {
+    margin-left: 0 !important;
+  }
+
+  /* Page header — stack vertically on mobile */
+  .page-header {
+    padding: 1rem;
+  }
+
+  .page-header > div {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Reduce data-table font on mobile, make it scroll horizontally */
+  .data-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Stack table rows as cards on very small screens */
+  .data-table th:not(:first-child):not(:last-child) {
+    display: none;
+  }
+
+  /* Stat blocks: 2 columns on mobile */
+  .stat-grid-mobile {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1rem !important;
+  }
+
+  .stat-block {
+    padding: 1rem;
+  }
+
+  /* Pet detail: single column on mobile */
+  .pet-detail-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Dropdown: ensure it doesn't overflow viewport */
+  .dropdown-menu {
+    right: 0;
+    max-width: calc(100vw - 2rem);
+  }
+
+  /* Buttons: don't overflow */
+  .btn {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* Modal: full-width on mobile */
+  .modal {
+    max-width: 100%;
+    margin: 1rem;
+    width: calc(100% - 2rem);
+  }
+
+  /* Tab scrollable on mobile */
+  .tab-list {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+  }
+
+  .tab {
+    white-space: nowrap;
+  }
+
+  /* Landing page hero */
+  .landing-hero-flex {
+    flex-direction: column !important;
+    padding: 1.5rem !important;
+  }
+
+  .landing-hero-left {
+    padding-right: 0 !important;
+    flex: unset !important;
+  }
+
+  .landing-hero-right {
+    flex: unset !important;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .landing-h1 {
+    font-size: clamp(2.25rem, 8vw, 3.5rem) !important;
+  }
+
+  .landing-features {
+    gap: 0.75rem !important;
+  }
+
+  .landing-scan-card {
+    left: 0 !important;
+    bottom: 0.5rem !important;
+    max-width: 240px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header h1 {
+    font-size: 1.25rem !important;
+  }
+
+  .page-header p {
+    font-size: 0.8125rem !important;
+  }
+
+  .btn-sm {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .stat-block {
+    padding: 0.75rem;
+  }
+
+  .stat-block > div:nth-child(2) {
+    font-size: 1.75rem !important;
+  }
+
+  /* Auth form panel: full width on very small screens */
+  .auth-form-panel {
+    width: 100% !important;
+    min-width: unset !important;
+    padding: 2rem 1.25rem !important;
+  }
+
+  /* Sidebar logo in mobile header: a bit smaller */
+  .mobile-header {
+    padding: 0 0.75rem;
+    height: 52px;
+  }
+}
+

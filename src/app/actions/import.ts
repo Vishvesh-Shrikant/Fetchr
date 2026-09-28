@@ -57,12 +57,11 @@ export async function bulkImportPets(formData: FormData) {
     });
 
     const qrsData = petsData.map((pet) => {
-      const shortId = nanoid(8);
-      const code = nanoid(16);
+      const shortId = nanoid(6).toUpperCase();
       return {
         petId: pet.id,
         shortId,
-        code,
+        code: nanoid(),
         passcode: nanoid(6).toUpperCase(),
         s3Key: `qrs/${shortId}.png`,
         status: "PENDING_PRINT" as any,

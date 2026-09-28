@@ -14,6 +14,10 @@ const OrgSchema = z.object({
   name: z.string().min(1, "Organisation name is required"),
   email: z.string().email("Please provide a valid email").optional().or(z.literal("")),
   phone: z.string().optional().or(z.literal("")),
+  address: z.string().optional().or(z.literal("")),
+  city: z.string().optional().or(z.literal("")),
+  state: z.string().optional().or(z.literal("")),
+  pincode: z.string().optional().or(z.literal("")),
 });
 
 export async function updateOrganisationAction(
@@ -33,6 +37,10 @@ export async function updateOrganisationAction(
     name: formData.get("name"),
     email: formData.get("email"),
     phone: formData.get("phone"),
+    address: formData.get("address"),
+    city: formData.get("city"),
+    state: formData.get("state"),
+    pincode: formData.get("pincode"),
   };
 
   const parsed = OrgSchema.safeParse(raw);
@@ -48,6 +56,10 @@ export async function updateOrganisationAction(
       name: d.name,
       email: d.email || "",
       phone: d.phone || "",
+      address: d.address || "",
+      city: d.city || "",
+      state: d.state || "",
+      pincode: d.pincode || "",
     }
   });
 

@@ -114,6 +114,7 @@ export function EditPetForm({ petId, initialData }: EditPetFormProps) {
                   <option value="ADOPTED">Adopted</option>
                   <option value="DECEASED">Deceased</option>
                   <option value="TRANSFERRED">Transferred</option>
+                  <option value="INACTIVE">Inactive</option>
                 </select>
               </div>
             </div>

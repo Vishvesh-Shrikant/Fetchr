@@ -66,8 +66,8 @@ function LoginFormInner() {
           role="alert"
           style={{
             display: "flex",
-            alignItems: "center",
-            gap: "0.75rem",
+            flexDirection: "column",
+            gap: "0.5rem",
             padding: "0.875rem 1rem",
             backgroundColor: "var(--color-danger-bg)",
             border: "1px solid #fecaca",
@@ -76,8 +76,23 @@ function LoginFormInner() {
             color: "var(--color-danger)",
           }}
         >
-          <AlertCircle size={16} />
-          {state.error}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <AlertCircle size={16} />
+            {state.error}
+          </div>
+          {state.error === "Please verify your email address before logging in." && (
+            <Link 
+              href="/auth/resend-verification" 
+              style={{ 
+                color: "var(--color-danger)", 
+                fontWeight: 600, 
+                textDecoration: "underline",
+                marginLeft: "2.25rem" 
+              }}
+            >
+              Resend verification email
+            </Link>
+          )}
         </div>
       )}
 
