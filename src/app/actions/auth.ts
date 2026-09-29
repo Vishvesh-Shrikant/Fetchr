@@ -7,6 +7,7 @@ import { signJWT, verifyJWT, type JWTPayload } from "@/lib/auth";
 import { hash, verify as verifyHash } from "argon2";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { logActivity } from "@/lib/logger";
 
 export type ActionResult = {
   error?: string;
@@ -93,6 +94,8 @@ export async function loginAction(
     organisationId: user.organisationId,
   };
 
+  await logActivity("USER_LOGIN", { email: user.email }, user.id);
+
   const token = await signJWT(payload);
   const cookieStore = await cookies();
   cookieStore.set("fetchr_token", token, {
@@ -175,6 +178,8 @@ export async function registerPetParentAction(
     }
   });
 
+  await logActivity("REGISTER_PET_PARENT", { email: d.email, name: d.name }, userId);
+
   const verifyLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken}`;
   await sendEmail({
     to: d.email,
@@ -239,11 +244,10 @@ export async function registerOrgAction(
 
   const passwordHash = await hash(d.password);
   const verificationToken = nanoid(32);
+  const userId = nanoid();
+  const orgId = nanoid();
 
   await db.$transaction(async (tx) => {
-    const orgId = nanoid();
-    const userId = nanoid();
-
     await tx.organisation.create({
       data: {
         id: orgId,
@@ -273,6 +277,9 @@ export async function registerOrgAction(
       }
     });
   });
+
+  // Since tx scope is closed, user is created, log the activity
+  await logActivity("REGISTER_ORGANISATION", { orgName: d.orgName, email: d.email }, userId);
 
   const verifyLink = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken}`;
   await sendEmail({

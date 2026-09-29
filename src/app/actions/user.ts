@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { type ActionResult } from "./auth";
 import { hash, verify as verifyHash } from "argon2";
 import { z } from "zod";
+import { logActivity } from "@/lib/logger";
 
 const UpdateProfileSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters.").trim(),
@@ -34,6 +35,8 @@ export async function updateProfileAction(
       phone: parsed.data.phone || null,
     },
   });
+
+  await logActivity("UPDATE_PROFILE", { name: parsed.data.name });
 
   return { success: true };
 }
@@ -74,6 +77,8 @@ export async function updatePasswordAction(
     where: { id: user.id },
     data: { passwordHash },
   });
+
+  await logActivity("UPDATE_PASSWORD", {});
 
   return { success: true };
 }

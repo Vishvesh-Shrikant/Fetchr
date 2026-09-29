@@ -10,7 +10,8 @@ import {
   Share2,
   Calendar,
   PawPrint,
-  Info
+  Info,
+  MessageCircle
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { ReportFoundForm } from "./ReportFoundForm";
@@ -196,10 +197,26 @@ export default async function PublicPetProfile({ params }: { params: { shortId: 
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.25rem" }}>Pet Parent</div>
                 <div style={{ fontWeight: 600, fontSize: "1.125rem" }}>{pet.owner.name}</div>
               </div>
-              {pet.owner.phone && (
+              {pet.owner.phone && isLost && (
+                <div>
+                  <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.5rem" }}>Contact Options</div>
+                  <div className="flex flex-col gap-3">
+                    <a href={`tel:${pet.owner.phone}`} className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-900 font-semibold px-4 py-2 rounded-lg transition-colors w-fit">
+                      {pet.owner.phone}
+                    </a>
+                    <a href={`https://wa.me/${pet.owner.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-4 py-2 rounded-lg transition-colors w-fit">
+                      <MessageCircle size={18} />
+                      WhatsApp Owner
+                    </a>
+                  </div>
+                </div>
+              )}
+              {pet.owner.phone && !isLost && (
                 <div>
                   <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.25rem" }}>Phone</div>
-                  <a href={`tel:${pet.owner.phone}`} style={{ fontWeight: 600, color: "var(--color-primary)", textDecoration: "none" }}>{pet.owner.phone}</a>
+                  <div style={{ color: "var(--color-text-muted)", fontStyle: "italic", fontSize: "0.875rem" }}>
+                    Hidden for privacy (visible only if reported lost)
+                  </div>
                 </div>
               )}
             </div>
@@ -209,10 +226,26 @@ export default async function PublicPetProfile({ params }: { params: { shortId: 
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.25rem" }}>Managed By NGO</div>
                 <div style={{ fontWeight: 600, fontSize: "1.125rem" }}>{pet.organisation.name}</div>
               </div>
-              {pet.organisation.phone && (
+              {pet.organisation.phone && isLost && (
+                <div>
+                  <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.5rem" }}>Contact Options</div>
+                  <div className="flex flex-col gap-3">
+                    <a href={`tel:${pet.organisation.phone}`} className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-900 font-semibold px-4 py-2 rounded-lg transition-colors w-fit">
+                      {pet.organisation.phone}
+                    </a>
+                    <a href={`https://wa.me/${pet.organisation.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-4 py-2 rounded-lg transition-colors w-fit">
+                      <MessageCircle size={18} />
+                      WhatsApp NGO
+                    </a>
+                  </div>
+                </div>
+              )}
+              {pet.organisation.phone && !isLost && (
                 <div>
                   <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.25rem" }}>Helpline</div>
-                  <a href={`tel:${pet.organisation.phone}`} style={{ fontWeight: 600, color: "var(--color-primary)", textDecoration: "none" }}>{pet.organisation.phone}</a>
+                  <div style={{ color: "var(--color-text-muted)", fontStyle: "italic", fontSize: "0.875rem" }}>
+                    Hidden for privacy (visible only if reported lost)
+                  </div>
                 </div>
               )}
               {pet.organisation.address && (

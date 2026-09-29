@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { uploadToS3, getPetPhotoKey, deleteFromS3 } from "@/lib/s3";
 import { z } from "zod";
 import { nanoid } from "nanoid";
+import { logActivity } from "@/lib/logger";
 
 export type PetActionResult = {
   success: boolean;
@@ -119,6 +120,8 @@ export async function createPetAction(
     }
   }
 
+  await logActivity("CREATE_PET", { petId, name: d.name, animalType: d.animalType });
+
   revalidatePath("/pets");
   revalidatePath("/dashboard");
   redirect(`/pets/${petId}`);
@@ -211,6 +214,8 @@ export async function updatePetAction(
     }
   });
 
+  await logActivity("UPDATE_PET", { petId, name: d.name });
+
   revalidatePath(`/pets/${petId}`);
   revalidatePath("/pets");
   redirect(`/pets/${petId}`);
@@ -236,6 +241,8 @@ export async function toggleLostStatusAction(petId: string): Promise<PetActionRe
     data: { status: newStatus },
   });
 
+  await logActivity("UPDATE_PET_STATUS", { petId, oldStatus: pet.status, newStatus });
+
   revalidatePath(`/pets/${petId}`);
   revalidatePath("/pets");
   revalidatePath("/dashboard");
@@ -259,6 +266,8 @@ export async function deactivatePetAction(petId: string): Promise<PetActionResul
     where: { id: petId },
     data: { status: "INACTIVE" },
   });
+
+  await logActivity("DEACTIVATE_PET", { petId });
 
   revalidatePath(`/pets/${petId}`);
   revalidatePath("/pets");
@@ -305,6 +314,8 @@ export async function deletePetAction(petId: string): Promise<PetActionResult> {
   }
 
   await db.pet.delete({ where: { id: petId } });
+
+  await logActivity("DELETE_PET", { petId, name: pet.name });
 
   revalidatePath("/pets");
   revalidatePath("/dashboard");

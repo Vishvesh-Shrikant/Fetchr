@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { generateQRTagsAction, lookupQRAction, bulkUpdateQRStatusAction } from "@/app/actions/admin";
+import * as XLSX from "xlsx";
 import { Download, PlusCircle, Search, QrCode, ClipboardList, PackageSearch, AlertCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
@@ -287,7 +288,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
               </td>
               <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
                 {tag.s3Key ? (
-                  <a href={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tag/${tag.shortId}`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>View QR</a>
+                  <a href={tag.s3Key} download={`${tag.shortId}.svg`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>Download QR</a>
                 ) : (
                   "—"
                 )}

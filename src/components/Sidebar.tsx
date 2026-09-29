@@ -16,6 +16,7 @@ import {
   ChevronRight,
   FileSpreadsheet,
   UserCircle,
+  Activity,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -39,6 +40,7 @@ const defaultNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
   { href: "/superadmin", icon: <LayoutDashboard size={18} />, label: "Overview" },
   { href: "/superadmin/qr", icon: <QrCode size={18} />, label: "QR Management" },
+  { href: "/superadmin/logs", icon: <Activity size={18} />, label: "Activity Logs" },
 ];
 
 interface SidebarProps {

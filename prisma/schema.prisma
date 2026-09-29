@@ -118,6 +118,7 @@ model User {
   // Relations
   organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   pets         Pet[]         @relation("UserPets")
+  activityLogs ActivityLog[]
 
   @@index([organisationId])
   @@map("users")
@@ -241,16 +242,20 @@ model Notification {
   @@map("notifications")
 }
 
-// ─── Admin Activity Log ───────────────────────────────────────────────────────
+// ─── Activity Log ───────────────────────────────────────────────────────
 
-model AdminActivityLog {
+model ActivityLog {
   id        String   @id @default(uuid())
-  adminId   String
+  userId    String?  // nullable for system actions, or guest actions
   action    String
   details   Json?
   ipAddress String?
   createdAt DateTime @default(now())
 
-  @@index([adminId])
-  @@map("admin_activity_logs")
+  // Relations
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@map("activity_logs")
 }

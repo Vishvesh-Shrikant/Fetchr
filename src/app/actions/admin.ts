@@ -7,6 +7,7 @@ import { nanoid } from "nanoid";
 import { generateShortId } from "@/lib/utils";
 import QRCode from "qrcode";
 import { uploadToS3 } from "@/lib/s3";
+import { logActivity } from "@/lib/logger";
 
 export type AdminActionResult = {
   success: boolean;
@@ -69,6 +70,8 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
     await db.qrCode.createMany({ data: batch });
   }
 
+  await logActivity("GENERATE_QR_TAGS", { count });
+
   revalidatePath("/superadmin/qr");
   return { success: true, count, tags: tagsToCreate };
 }
@@ -88,6 +91,9 @@ export async function bulkUpdateQRStatusAction(qrIds: string[], status: "ACTIVE"
     where: { id: { in: qrIds } },
     data: { status }
   });
+  
+  await logActivity("BULK_UPDATE_QR_STATUS", { count: qrIds.length, status });
+
   revalidatePath("/superadmin/qr");
   return { success: true };
 }

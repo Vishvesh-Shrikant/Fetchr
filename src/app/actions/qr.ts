@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { logActivity } from "@/lib/logger";
 
 export type QRLinkResult = {
   success: boolean;
@@ -87,6 +88,8 @@ export async function assignQRToPetAction(qrId: string, petId: string): Promise<
       status: "ACTIVE",
     }
   });
+
+  await logActivity("LINK_QR", { petId, qrId, shortId: qrCode.shortId });
 
   revalidatePath(`/pets/${petId}`);
   return { success: true };

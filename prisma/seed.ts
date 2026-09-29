@@ -13,7 +13,7 @@ async function main() {
   console.log("Clearing database...");
   
   // Wipe everything in the right order to avoid foreign key constraints
-  await db.adminActivityLog.deleteMany();
+  await db.activityLog.deleteMany();
   await db.notification.deleteMany();
   await db.finderReport.deleteMany();
   await db.medicalRecord.deleteMany();
