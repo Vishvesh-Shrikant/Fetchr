@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Generate a cryptographically random 6-character alphanumeric string. */
 export function generateShortId(length = 6): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous chars
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const array = new Uint8Array(length);
   crypto.getRandomValues(array);
   return Array.from(array, (byte) => chars[byte % chars.length]).join("");

@@ -11,39 +11,25 @@ export const metadata: Metadata = {
 
 function Footer() {
   return (
-    <footer
-      style={{
-        borderTop: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-surface)",
-        padding: "2rem",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 1400,
-          margin: "0 auto",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "1rem",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center" }}>
+    <footer className="border-t bg-gray-50 p-8">
+      <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row items-center md:justify-between gap-6">
+        <div className="flex items-center">
           <Image
             src="/images/Fetchr-Orange.png"
             alt="Fetchr Logo"
             width={80}
             height={24}
-            style={{ width: "auto", height: 24, objectFit: "contain" }}
+            className="w-auto h-6 object-contain"
           />
         </div>
-        <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-          <Link href="/privacy" style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textDecoration: "none", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>Privacy Policy</Link>
-          <Link href="/terms" style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textDecoration: "none", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>Terms of Service</Link>
-          <Link href="/contact" style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", textDecoration: "none", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>Contact</Link>
+        
+        <div className="flex flex-col md:flex-row items-center gap-6 text-sm text-gray-500">
+          <Link href="/privacy" className="hover:text-gray-900 transition-colors font-medium">Privacy Policy</Link>
+          <Link href="/terms" className="hover:text-gray-900 transition-colors font-medium">Terms of Service</Link>
+          <Link href="/contact" className="hover:text-gray-900 transition-colors font-medium">Contact</Link>
         </div>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-subtle)", fontWeight: 500 }}>
+        
+        <p className="text-sm text-gray-400 font-medium">
           {String.fromCharCode(169)} {new Date().getFullYear()} Fetchr. All rights reserved.
         </p>
       </div>

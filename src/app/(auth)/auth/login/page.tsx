@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { loginAction, type ActionResult } from "@/app/actions/auth";
 import { Eye, EyeOff, LogIn, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 function LoginFormInner() {
   const [state, formAction, isPending] = useActionState<ActionResult | null, FormData>(
@@ -154,17 +155,16 @@ function LoginFormInner() {
           id="login-submit"
           type="submit"
           disabled={isPending}
-          className="btn btn-primary"
-          style={{ justifyContent: "center", marginTop: "0.5rem" }}
+          className={buttonVariants({ variant: "default", size: "lg", className: "w-full mt-2" })}
         >
-          <LogIn size={16} />
+          <LogIn size={18} className="mr-2" />
           {isPending ? "Signing in…" : "Sign In"}
         </button>
       </form>
 
-      <p style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+      <p className="text-center mt-6 text-sm text-gray-500">
         Don&apos;t have an account?{" "}
-        <Link href="/auth/register" style={{ color: "var(--color-primary)", fontWeight: 600, textDecoration: "none" }}>
+        <Link href="/auth/register" className="text-[#fb5e29] font-semibold hover:underline">
           Create one free
         </Link>
       </p>

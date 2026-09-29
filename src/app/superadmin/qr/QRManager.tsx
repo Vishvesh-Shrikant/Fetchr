@@ -2,9 +2,11 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { generateQRTagsAction, lookupQRAction, bulkUpdateQRStatusAction } from "@/app/actions/admin";
-import * as XLSX from "xlsx";
-import { Download, PlusCircle, Search, QrCode, ClipboardList, PackageSearch, AlertCircle } from "lucide-react";
+import { Download, PlusCircle, Search, QrCode, ClipboardList, PackageSearch, AlertCircle, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface QRTag {
   id: string;
@@ -14,6 +16,7 @@ interface QRTag {
   petId: string | null;
   s3Key: string;
   createdAt: any;
+  pet?: any;
 }
 
 interface QRManagerProps {
@@ -31,11 +34,11 @@ export function QRManager({ recentTags, stats }: QRManagerProps) {
   return (
     <div>
       {/* Stats row */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "2rem" }}>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         {Object.entries(stats).map(([key, val]) => (
-          <div key={key} style={{ flex: 1, padding: "1.25rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", textAlign: "center" }}>
-            <div style={{ fontSize: "2rem", fontWeight: 900, lineHeight: 1, marginBottom: "0.5rem" }}>{val}</div>
-            <div style={{ fontSize: "0.8125rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-muted)", fontWeight: 700 }}>
+          <div key={key} className="bg-white border border-gray-200 rounded-xl p-6 text-center shadow-sm">
+            <div className="text-4xl font-extrabold text-gray-900 mb-2">{val}</div>
+            <div className="text-sm font-bold text-gray-500 uppercase tracking-wider">
               {key}
             </div>
           </div>
@@ -43,21 +46,21 @@ export function QRManager({ recentTags, stats }: QRManagerProps) {
       </div>
 
       {/* Tabs */}
-      <div className="tab-list" style={{ marginBottom: "2rem" }}>
+      <div className="flex gap-2 mb-8 p-1 bg-gray-100 rounded-full w-fit">
         <button
-          className={`tab ${activeTab === "GENERATE" ? "active" : ""}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "GENERATE" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
           onClick={() => setActiveTab("GENERATE")}
         >
           <PlusCircle size={16} /> Mass Generate
         </button>
         <button
-          className={`tab ${activeTab === "TABLE" ? "active" : ""}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "TABLE" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
           onClick={() => setActiveTab("TABLE")}
         >
           <ClipboardList size={16} /> Recent Tags
         </button>
         <button
-          className={`tab ${activeTab === "SCAN" ? "active" : ""}`}
+          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "SCAN" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
           onClick={() => setActiveTab("SCAN")}
         >
           <PackageSearch size={16} /> Scan to Reveal
@@ -65,10 +68,24 @@ export function QRManager({ recentTags, stats }: QRManagerProps) {
       </div>
 
       {/* Tab Content */}
-      <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", minHeight: 400 }}>
-        {activeTab === "GENERATE" && <GenerateTab />}
-        {activeTab === "TABLE" && <TableTab recentTags={recentTags} />}
-        {activeTab === "SCAN" && <ScanTab />}
+      <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", minHeight: 400, position: "relative", overflow: "hidden" }}>
+        <AnimatePresence mode="wait">
+          {activeTab === "GENERATE" && (
+            <motion.div key="GENERATE" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+              <GenerateTab />
+            </motion.div>
+          )}
+          {activeTab === "TABLE" && (
+            <motion.div key="TABLE" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+              <TableTab recentTags={recentTags} />
+            </motion.div>
+          )}
+          {activeTab === "SCAN" && (
+            <motion.div key="SCAN" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+              <ScanTab />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -123,7 +140,7 @@ function GenerateTab() {
         <button
           onClick={handleGenerate}
           disabled={isPending}
-          className="btn btn-primary btn-lg"
+          className={buttonVariants({ variant: "default", size: "lg", className: "w-40" })}
         >
           {isPending ? "Generating..." : "Generate Tags"}
         </button>
@@ -149,6 +166,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isUpdating, startTransition] = useTransition();
+  const router = useRouter();
 
   const filteredTags = useMemo(() => {
     if (filterStatus === "ALL") return recentTags;
@@ -211,17 +229,17 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
             <option value="INACTIVE">Inactive</option>
           </select>
         </div>
-        <div style={{ display: "flex", gap: "0.5rem" }}>
+        <div className="flex gap-2">
           {selectedIds.size > 0 && (
             <button 
               onClick={() => handleBulkUpdate("ACTIVE")} 
               disabled={isUpdating}
-              className="btn btn-primary btn-sm"
+              className={buttonVariants({ variant: "default", size: "sm" })}
             >
               {isUpdating ? "Updating..." : `Mark ${selectedIds.size} as Active`}
             </button>
           )}
-          <button onClick={downloadCSV} className="btn btn-secondary btn-sm">
+          <button onClick={downloadCSV} className={buttonVariants({ variant: "outline", size: "sm", className: "gap-2" })}>
             <Download size={14} /> Export to Excel
           </button>
         </div>
@@ -245,7 +263,16 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
         </thead>
         <tbody>
           {filteredTags.map((tag) => (
-            <tr key={tag.id} className={selectedIds.has(tag.id) ? "selected-row" : ""}>
+            <tr 
+              key={tag.id} 
+              className={selectedIds.has(tag.id) ? "selected-row" : ""}
+              onClick={(e) => {
+                const target = e.target as HTMLElement;
+                if (target.tagName.toLowerCase() === "input" || target.tagName.toLowerCase() === "a") return;
+                router.push(`/superadmin/qr/${tag.shortId}`);
+              }}
+              style={{ cursor: "pointer" }}
+            >
               <td>
                 <input 
                   type="checkbox" 
@@ -260,7 +287,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
               </td>
               <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
                 {tag.s3Key ? (
-                  <a href={tag.s3Key} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>View QR</a>
+                  <a href={`https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tag/${tag.shortId}`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>View QR</a>
                 ) : (
                   "—"
                 )}
@@ -319,7 +346,7 @@ function ScanTab() {
               style={{ paddingLeft: "3rem", fontSize: "1.25rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em" }}
             />
           </div>
-          <button type="submit" disabled={isPending || shortId.length !== 6} className="btn btn-primary" style={{ padding: "0 2rem" }}>
+          <button type="submit" disabled={isPending || shortId.length !== 6} className={buttonVariants({ variant: "default", className: "px-8" })}>
             Lookup
           </button>
         </form>

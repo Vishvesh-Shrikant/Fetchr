@@ -14,6 +14,11 @@ export default async function AdminQRPage() {
   const recentTags = await db.qrCode.findMany({
     orderBy: { createdAt: "desc" },
     take: 100,
+    include: {
+      pet: {
+        include: { owner: true }
+      }
+    }
   });
 
   // Also get some top-level stats

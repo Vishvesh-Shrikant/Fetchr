@@ -118,7 +118,7 @@ export async function loginAction(
 const RegisterPetParentSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters.").trim(),
   email: z.string().email("Invalid email address.").toLowerCase().trim(),
-  phone: z.string().optional(),
+  phone: z.string().min(8, "Valid phone number required."),
   password: z.string().min(8, "Password must be at least 8 characters."),
   confirmPassword: z.string(),
 }).refine((d) => d.password === d.confirmPassword, {
@@ -133,7 +133,7 @@ export async function registerPetParentAction(
   const raw = {
     name: formData.get("name") as string,
     email: formData.get("email") as string,
-    phone: formData.get("phone") as string || undefined,
+    phone: formData.get("phone") as string,
     password: formData.get("password") as string,
     confirmPassword: formData.get("confirmPassword") as string,
   };
@@ -166,7 +166,7 @@ export async function registerPetParentAction(
       id: userId,
       name: d.name,
       email: d.email,
-      phone: d.phone ?? null,
+      phone: d.phone,
       passwordHash,
       userType: "PET_PARENT",
       role: "ORG_STAFF",
@@ -194,6 +194,7 @@ export async function registerPetParentAction(
 const RegisterOrgSchema = z.object({
   name: z.string().min(2).trim(),
   email: z.string().email().toLowerCase().trim(),
+  phone: z.string().min(8, "Valid phone number required."),
   password: z.string().min(8),
   confirmPassword: z.string(),
   orgName: z.string().min(2, "Organisation name required.").trim(),
@@ -213,6 +214,7 @@ export async function registerOrgAction(
   const raw = {
     name: formData.get("name") as string,
     email: formData.get("email") as string,
+    phone: formData.get("phone") as string,
     password: formData.get("password") as string,
     confirmPassword: formData.get("confirmPassword") as string,
     orgName: formData.get("orgName") as string,
@@ -251,7 +253,7 @@ export async function registerOrgAction(
         state: d.orgState ?? "",
         pincode: d.orgPincode ?? "",
         address: "",
-        phone: "",
+        phone: d.phone,
         contactPersonName: d.name,
         verificationStatus: "PENDING",
       }
@@ -262,7 +264,7 @@ export async function registerOrgAction(
         id: userId,
         name: d.name,
         email: d.email,
-        phone: null,
+        phone: d.phone,
         passwordHash,
         userType: "ORGANISATION_USER",
         role: "ORG_ADMIN",

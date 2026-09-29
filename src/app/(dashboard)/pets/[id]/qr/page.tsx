@@ -22,19 +22,17 @@ export default async function DownloadQRPage({ params }: { params: Promise<{ id:
       </div>
       <h1 style={{ fontSize: "1.75rem", fontWeight: 800 }}>QR Code for {qrCode.pet?.name}</h1>
       <div style={{ margin: "2rem auto", padding: "2rem", backgroundColor: "white", borderRadius: "1rem", display: "inline-block", boxShadow: "var(--shadow-md)" }}>
-        <Image 
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img 
           src={`https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${qrCode.shortId}`} 
           alt="QR Code" 
-          width={300} 
-          height={300} 
+          style={{ width: 300, height: 300 }} 
         />
       </div>
       <div>
         <a 
-          href={`https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data=${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${qrCode.shortId}`} 
+          href={`/api/qr/download?shortId=${qrCode.shortId}&name=${encodeURIComponent(qrCode.pet?.name || "Pet")}`} 
           download={`QR_${qrCode.pet?.name}.png`} 
-          target="_blank" 
-          rel="noopener noreferrer"
           className="btn btn-primary"
         >
           <Download size={16} /> Download High-Res QR

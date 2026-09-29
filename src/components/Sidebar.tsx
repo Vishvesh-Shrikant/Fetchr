@@ -18,6 +18,7 @@ import {
   UserCircle,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 interface NavItem {
   href: string;
@@ -148,12 +149,9 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           gap: "0.75rem",
         }}
       >
-        <div
-          className="avatar"
-          style={{ backgroundColor: "rgba(79,70,229,0.3)", color: "#a5b4fc", width: "2rem", height: "2rem", fontSize: "0.75rem" }}
-        >
-          {initials}
-        </div>
+        <Avatar className="h-9 w-9">
+          <AvatarFallback className="bg-indigo-100 text-indigo-700">{initials}</AvatarFallback>
+        </Avatar>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--sidebar-text-active)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {userName}
@@ -203,9 +201,9 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           <Image
             src="/images/Fetchr-Orange.png"
             alt="Fetchr Logo"
-            width={80}
-            height={22}
-            style={{ width: "auto", height: 22, objectFit: "contain" }}
+            width={160}
+            height={40}
+            style={{ width: "auto", height: "40px", objectFit: "contain" }}
             priority
           />
         </Link>

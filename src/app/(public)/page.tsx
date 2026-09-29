@@ -46,6 +46,10 @@ export const metadata: Metadata = {
   },
 };
 
+import * as motion from "framer-motion/client";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { buttonVariants } from "@/components/ui/button";
+
 export default async function LandingPage() {
   const session = await getSession();
   if (session) {
@@ -57,88 +61,113 @@ export default async function LandingPage() {
   }
 
   return (
-    <div style={{ backgroundColor: "#ffffff", minHeight: "calc(100vh - 80px)", overflow: "hidden" }}>
-    <div className="landing-hero-flex" style={{ maxWidth: 1400, margin: "2rem auto", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2rem", padding: "0 2rem" }}>
+    <div className="bg-white min-h-[calc(100vh-80px)] overflow-hidden">
+      <div className="max-w-[1400px] mx-auto flex flex-wrap items-center gap-8 py-16 px-8">
+        
         {/* Left Column */}
-        <div className="landing-hero-left" style={{ flex: "1 1 500px", paddingRight: "2rem" }}>
+        <div className="flex-1 min-w-[300px] lg:min-w-[500px] pr-0 lg:pr-8">
           
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", backgroundColor: "#fff0eb", color: "var(--color-primary)", padding: "0.5rem 1rem", borderRadius: "2rem", fontSize: "0.875rem", fontWeight: 600, marginBottom: "2rem" }}>
+          <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-3 py-1 text-sm font-medium text-orange-600 mb-8">
             <Heart size={16} />
             For Pet Parents & NGOs
           </div>
 
-          <h1 className="landing-h1" style={{ fontSize: "clamp(3.5rem, 5vw, 5rem)", fontWeight: 900, lineHeight: 1.1, color: "#111827", marginBottom: "1.5rem", letterSpacing: "-0.03em" }}>
+          <h1 className="text-5xl font-extrabold tracking-tight lg:text-6xl leading-none text-gray-900 mb-6">
             Smart Tags.<br />
             Every Pet.<br />
-            <span style={{ color: "var(--color-primary)" }}>Total Safety.</span>
+            <span className="text-[#fb5e29]">Total Safety.</span>
           </h1>
 
-          <p style={{ fontSize: "1.25rem", color: "#6b7280", lineHeight: 1.6, marginBottom: "3rem", maxWidth: 520, fontWeight: 400 }}>
+          <p className="max-w-[600px] text-gray-500 text-lg mb-8">
             Whether you're a loving pet parent or a dedicated animal welfare organisation, Fetchr keeps pets safe, connected, and healthy with unique digital QR profiles.
           </p>
 
-          <div className="landing-features" style={{ display: "flex", gap: "1.5rem", marginBottom: "3.5rem", flexWrap: "wrap", maxWidth: 500, justifyContent: "space-between" }}>
+          <div className="flex flex-wrap gap-4 mt-6 mb-10">
             {[
-              { icon: <ShieldCheck size={24} strokeWidth={1.5} />, label: "DIGITAL\nPROFILES" },
-              { icon: <Activity size={24} strokeWidth={1.5} />, label: "HEALTH & VAX" },
-              { icon: <Bell size={24} strokeWidth={1.5} />, label: "LOST &\nFOUND" },
-              { icon: <BarChart2 size={24} strokeWidth={1.5} />, label: "RECORDS" },
-              { icon: <Users size={24} strokeWidth={1.5} />, label: "COMMUNITY" },
+              { icon: <ShieldCheck size={18} className="text-[#fb5e29]" />, label: "Digital Profiles" },
+              { icon: <Activity size={18} className="text-[#fb5e29]" />, label: "Health & Vax" },
+              { icon: <Bell size={18} className="text-[#fb5e29]" />, label: "Lost & Found" },
+              { icon: <BarChart2 size={18} className="text-[#fb5e29]" />, label: "Records" },
+              { icon: <Users size={18} className="text-[#fb5e29]" />, label: "Community" },
             ].map((feature, i) => (
-              <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", flex: 1 }}>
-                <div style={{ width: 56, height: 56, borderRadius: "50%", border: "1px solid #ffedd5", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-primary)" }}>
-                  {feature.icon}
-                </div>
-                <span style={{ fontSize: "0.65rem", fontWeight: 700, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "center", lineHeight: 1.3, whiteSpace: "pre-line" }}>
-                  {feature.label}
-                </span>
+              <div key={i} className="rounded-full border border-gray-200 px-4 py-2 text-sm bg-gray-50 flex items-center gap-2 font-medium text-gray-700">
+                {feature.icon}
+                {feature.label}
               </div>
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: "1.25rem", alignItems: "center", flexWrap: "wrap", marginBottom: "2.5rem" }}>
-            <Link href="/auth/register" className="btn btn-primary" style={{ padding: "1rem 2.5rem", fontSize: "1.125rem", borderRadius: "2.5rem", boxShadow: "0 10px 25px -5px rgba(249, 115, 22, 0.4)", textDecoration: "none" }}>
+          <div className="flex flex-wrap items-center gap-5 mb-10">
+            <Link href="/auth/register" className={buttonVariants({ variant: "default", size: "lg", className: "px-8 py-6 text-lg rounded-full" })}>
               Get Started Free
             </Link>
-            <button className="btn btn-secondary" style={{ padding: "1rem 2.5rem", fontSize: "1.125rem", borderRadius: "2.5rem", border: "2px solid #111827", color: "#111827", display: "flex", alignItems: "center", gap: "0.75rem", backgroundColor: "transparent", fontWeight: 600 }}>
-              <Play size={20} fill="#111827" />
+            <button className={buttonVariants({ variant: "outline", size: "lg", className: "px-8 py-6 text-lg rounded-full flex items-center gap-2 border-gray-900 text-gray-900 hover:bg-gray-100" })}>
+              <Play size={20} className="fill-gray-900" />
               Watch Demo
             </button>
           </div>
 
-          <div style={{ fontSize: "0.875rem", color: "#9ca3af" }}>
-            Trusted by <strong style={{ color: "#4b5563" }}>10,000+</strong> pet parents and <strong style={{ color: "#4b5563" }}>500+</strong> organisations
+          <div className="flex items-center gap-4">
+            <div className="flex -space-x-3">
+              <Avatar className="border-2 border-white shadow-sm w-9 h-9">
+                <AvatarImage src="https://i.pravatar.cc/100?img=1" />
+                <AvatarFallback>U1</AvatarFallback>
+              </Avatar>
+              <Avatar className="border-2 border-white shadow-sm w-9 h-9">
+                <AvatarImage src="https://i.pravatar.cc/100?img=2" />
+                <AvatarFallback>U2</AvatarFallback>
+              </Avatar>
+              <Avatar className="border-2 border-white shadow-sm w-9 h-9">
+                <AvatarImage src="https://i.pravatar.cc/100?img=3" />
+                <AvatarFallback>U3</AvatarFallback>
+              </Avatar>
+              <Avatar className="border-2 border-white shadow-sm w-9 h-9">
+                <AvatarImage src="https://i.pravatar.cc/100?img=4" />
+                <AvatarFallback>U4</AvatarFallback>
+              </Avatar>
+            </div>
+            <div className="text-sm text-gray-500">
+              Trusted by <strong className="text-gray-900 font-semibold">10,000+</strong> pet parents and <strong className="text-gray-900 font-semibold">500+</strong> organisations
+            </div>
           </div>
         </div>
 
         {/* Right Column */}
-        <div className="landing-hero-right" style={{ flex: "1 1 500px", position: "relative", display: "flex", justifyContent: "flex-end" }}>
-          <div style={{ position: "relative", width: "100%", maxWidth: 650, aspectRatio: "4/5", borderRadius: "3rem", overflow: "hidden", zIndex: 1 }}>
+        <div className="flex-1 min-w-[300px] lg:min-w-[500px] relative flex justify-end mt-12 lg:mt-0">
+          <div className="relative w-full max-w-[650px] aspect-[4/5] rounded-3xl overflow-hidden z-10 shadow-2xl">
             <Image
               src="/images/hero-dog.jpg"
               alt="Golden retriever with QR tag"
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
-              style={{ objectFit: "cover", objectPosition: "center" }}
+              className="object-cover rounded-3xl shadow-2xl"
               priority
               quality={90}
             />
           </div>
           
           {/* Floating SCAN ME Card */}
-          <div className="landing-scan-card" style={{ position: "absolute", bottom: "-1.5rem", left: "-3rem", backgroundColor: "#ffffff", padding: "1.5rem", borderRadius: "1.5rem", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", display: "flex", alignItems: "center", gap: "1rem", maxWidth: 300, zIndex: 10 }}>
-            <div style={{ flexShrink: 0 }}>
+          <motion.div 
+            animate={{ y: [0, -10, 0] }} 
+            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+            className="absolute bottom-[-20px] left-[-20px] md:left-[-40px] bg-white p-4 rounded-xl shadow-xl z-20 flex items-center gap-4 border border-gray-100"
+          >
+            <div className="shrink-0">
               <img 
                 src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=FetchrSecureQR" 
                 alt="Dummy QR Code" 
-                style={{ width: 72, height: 72, display: "block", borderRadius: "0.5rem" }} 
+                className="w-[72px] h-[72px] block rounded-lg border border-gray-100" 
               />
             </div>
-            <div>
-              <div style={{ fontWeight: 900, fontSize: "1.125rem", color: "#111827", marginBottom: "0.25rem", letterSpacing: "-0.02em" }}>SCAN ME</div>
-              <div style={{ fontSize: "0.75rem", color: "#6b7280", lineHeight: 1.4 }}>If found, please scan this QR code to help me get home.</div>
+            <div className="flex flex-col gap-1 pr-2">
+              <div className="inline-block bg-[#fb5e29] text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full w-fit mb-1">
+                SCAN ME
+              </div>
+              <div className="text-sm text-gray-600 leading-tight max-w-[140px] font-medium">
+                If found, scan this code to help me get home.
+              </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
       </div>

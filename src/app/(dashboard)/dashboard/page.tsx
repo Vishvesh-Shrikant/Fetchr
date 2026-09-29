@@ -10,6 +10,8 @@ import {
   Plus,
   ArrowRight,
 } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDate } from "@/lib/utils";
 import type { Metadata } from "next";
 
@@ -107,53 +109,34 @@ export default async function DashboardPage() {
 
   return (
     <>
-      {/* Page Header */}
-      <div className="page-header">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.25rem" }}>Dashboard</h1>
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
-              Overview of all your pets and QR tags.
-            </p>
-          </div>
-          <Link href="/pets/new" className="btn btn-primary btn-sm" id="dashboard-add-pet">
-            <Plus size={15} />
-            Add Pet
-          </Link>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Dashboard</h1>
+          <p className="text-sm text-gray-500">
+            Overview of all your pets and QR tags.
+          </p>
         </div>
+        <Link href="/pets/new" className={buttonVariants({ variant: "default" })} id="dashboard-add-pet">
+          <Plus size={16} className="mr-2" />
+          Add Pet
+        </Link>
       </div>
 
       <div style={{ padding: "2rem" }}>
         {/* ── Stat Blocks ──────────────────────────────────────────────────── */}
-        <div
-          className="stat-grid-mobile"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-            gap: "1.5rem",
-            marginBottom: "3rem",
-          }}
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           {stats.map((s) => (
-            <div key={s.label} className="stat-block" style={{ borderLeftColor: s.color }}>
+            <div key={s.label} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col items-start relative overflow-hidden group">
               <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  backgroundColor: s.bg,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: s.color,
-                  marginBottom: "1rem",
-                }}
+                className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110"
+                style={{ backgroundColor: s.bg, color: s.color }}
               >
                 {s.icon}
               </div>
-              <div style={{ fontSize: "2.25rem", fontWeight: 900, color: "var(--color-text)", letterSpacing: "-0.03em", lineHeight: 1 }}>
+              <div className="text-3xl font-extrabold text-gray-900 tracking-tight leading-none">
                 {s.value}
               </div>
-              <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", marginTop: "0.375rem", fontWeight: 500 }}>
+              <div className="text-sm text-gray-500 mt-2 font-medium">
                 {s.label}
               </div>
             </div>
@@ -162,11 +145,11 @@ export default async function DashboardPage() {
 
         {/* ── Recent Pets ───────────────────────────────────────────────────── */}
         <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
-            <h2 style={{ fontSize: "1.125rem", fontWeight: 700 }}>Recent Pets</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-gray-900">Recent Pets</h2>
             <Link
               href="/pets"
-              style={{ display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.875rem", color: "var(--color-primary)", textDecoration: "none", fontWeight: 600 }}
+              className="text-[#fb5e29] font-semibold text-sm hover:underline flex items-center gap-1"
             >
               View all <ArrowRight size={14} />
             </Link>
@@ -174,13 +157,13 @@ export default async function DashboardPage() {
 
           <div style={{ border: "1px solid var(--color-border)", backgroundColor: "var(--color-surface)" }}>
             {data.recentPets.length === 0 ? (
-              <div style={{ padding: "4rem", textAlign: "center" }}>
-                <PawPrint size={40} color="var(--color-border-strong)" style={{ margin: "0 auto 1rem" }} />
-                <p style={{ color: "var(--color-text-muted)", marginBottom: "1.25rem" }}>
+              <div className="py-16 text-center bg-white border border-gray-200 rounded-xl shadow-sm">
+                <PawPrint size={48} className="text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500 mb-6 font-medium">
                   You haven&apos;t added any pets yet.
                 </p>
-                <Link href="/pets/new" className="btn btn-primary btn-sm" id="empty-state-add-pet">
-                  <Plus size={14} />
+                <Link href="/pets/new" className={buttonVariants({ variant: "default" })} id="empty-state-add-pet">
+                  <Plus size={16} className="mr-2" />
                   Add Your First Pet
                 </Link>
               </div>
@@ -199,16 +182,15 @@ export default async function DashboardPage() {
                   {data.recentPets.map((pet) => (
                     <tr key={pet.id}>
                       <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                          <div className="avatar" style={{ width: "2rem", height: "2rem" }}>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-10 w-10 border border-gray-100">
                             {pet.photoS3Key ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={pet.photoS3Key} alt={pet.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                              <AvatarImage src={pet.photoS3Key} alt={pet.name} className="object-cover" />
                             ) : (
-                              <span style={{ fontSize: "0.75rem" }}>🐾</span>
+                              <AvatarFallback>🐾</AvatarFallback>
                             )}
-                          </div>
-                          <span style={{ fontWeight: 600 }}>{pet.name}</span>
+                          </Avatar>
+                          <span className="font-semibold text-gray-900">{pet.name}</span>
                         </div>
                       </td>
                       <td style={{ color: "var(--color-text-muted)", textTransform: "capitalize", fontSize: "0.875rem" }}>

@@ -102,7 +102,7 @@ h1, h2, h3, h4, h5, h6 {
   transition: all 0.15s ease;
   white-space: nowrap;
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: 9999px;
 }
 
 .btn:disabled {

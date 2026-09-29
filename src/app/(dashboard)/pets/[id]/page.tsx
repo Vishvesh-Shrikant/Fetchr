@@ -183,6 +183,12 @@ export default async function PetDetailPage({ params }: Props) {
                     </span>
                   </div>
                 ))}
+                
+                <div style={{ padding: "1.5rem", backgroundColor: "white", borderRadius: "0.75rem", display: "inline-block", alignSelf: "flex-start", marginTop: "0.5rem", border: "1px solid var(--color-border)", boxShadow: "var(--shadow-card)" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${qrCode.shortId}`} alt="QR Code" style={{ width: 150, height: 150 }} />
+                </div>
+                
                 <Link href={`/pets/${id}/qr`} className="btn btn-secondary btn-sm" id="pet-detail-qr-download" style={{ marginTop: "0.5rem", width: "fit-content" }}>
                   <QrCode size={14} /> Download QR Code
                 </Link>

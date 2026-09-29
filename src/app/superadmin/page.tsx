@@ -1,6 +1,7 @@
 import { db } from "@/lib/prisma";
 import { formatDate } from "@/lib/utils";
 import { Users, Building2, PawPrint, QrCode } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -27,56 +28,56 @@ export default async function SuperAdminDashboardPage() {
 
   return (
     <>
-      <div className="page-header" style={{ backgroundColor: "var(--sidebar-bg)", color: "#f8fafc", borderBottom: "none" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <div style={{ padding: "0.5rem", backgroundColor: "rgba(251, 94, 41, 0.2)", borderRadius: "0.5rem" }}>
-            <Users size={28} color="#fb5e29" />
+      <div className="bg-[#0f172a] text-slate-50 border-none px-6 py-8 sm:px-12 sm:py-12">
+        <div className="flex items-center gap-4">
+          <div className="p-3 bg-[#fb5e29]/20 rounded-xl">
+            <Users size={32} className="text-[#fb5e29]" />
           </div>
           <div>
-            <h1 style={{ fontSize: "1.75rem", fontWeight: 900 }}>Super Admin Dashboard</h1>
-            <p style={{ fontSize: "0.9375rem", color: "#9ca3af" }}>
+            <h1 className="text-3xl font-extrabold tracking-tight mb-1">Super Admin Dashboard</h1>
+            <p className="text-slate-400 font-medium">
               System-wide metrics and QR code allocations.
             </p>
           </div>
         </div>
       </div>
 
-      <div style={{ padding: "2rem", maxWidth: 1200, margin: "0 auto" }}>
+      <div className="p-6 md:p-8 max-w-[1200px] mx-auto">
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1.5rem", marginBottom: "3rem" }}>
-          <div className="stat-block" style={{ borderLeftColor: "#3b82f6", backgroundColor: "var(--color-surface)", borderRadius: "0.5rem", boxShadow: "var(--shadow-card)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem", color: "#3b82f6" }}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-12">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col group overflow-hidden">
+            <div className="flex items-center gap-3 mb-4 text-blue-500 transition-transform group-hover:scale-110">
               <Users size={32} />
-              <span style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--color-text)" }}>Pet Parents</span>
+              <span className="text-lg font-bold text-gray-900">Pet Parents</span>
             </div>
-            <div style={{ fontSize: "3rem", fontWeight: 900, lineHeight: 1 }}>{parentsCount}</div>
+            <div className="text-5xl font-extrabold text-gray-900 tracking-tight leading-none">{parentsCount}</div>
           </div>
           
-          <div className="stat-block" style={{ borderLeftColor: "#8b5cf6", backgroundColor: "var(--color-surface)", borderRadius: "0.5rem", boxShadow: "var(--shadow-card)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem", color: "#8b5cf6" }}>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col group overflow-hidden">
+            <div className="flex items-center gap-3 mb-4 text-purple-500 transition-transform group-hover:scale-110">
               <Building2 size={32} />
-              <span style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--color-text)" }}>Organisations</span>
+              <span className="text-lg font-bold text-gray-900">Organisations</span>
             </div>
-            <div style={{ fontSize: "3rem", fontWeight: 900, lineHeight: 1 }}>{orgsCount}</div>
+            <div className="text-5xl font-extrabold text-gray-900 tracking-tight leading-none">{orgsCount}</div>
           </div>
 
-          <div className="stat-block" style={{ borderLeftColor: "#10b981", backgroundColor: "var(--color-surface)", borderRadius: "0.5rem", boxShadow: "var(--shadow-card)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem", color: "#10b981" }}>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col group overflow-hidden">
+            <div className="flex items-center gap-3 mb-4 text-emerald-500 transition-transform group-hover:scale-110">
               <PawPrint size={32} />
-              <span style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--color-text)" }}>Registered Pets</span>
+              <span className="text-lg font-bold text-gray-900">Registered Pets</span>
             </div>
-            <div style={{ fontSize: "3rem", fontWeight: 900, lineHeight: 1 }}>{petsCount}</div>
+            <div className="text-5xl font-extrabold text-gray-900 tracking-tight leading-none">{petsCount}</div>
           </div>
         </div>
 
         {/* QR Codes Table */}
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem" }}>
-            <QrCode size={24} color="var(--color-primary)" />
-            <h2 style={{ fontSize: "1.5rem", fontWeight: 800 }}>All QR Codes</h2>
+          <div className="flex items-center gap-2 mb-6">
+            <QrCode size={24} className="text-[#fb5e29]" />
+            <h2 className="text-2xl font-bold text-gray-900">All QR Codes</h2>
           </div>
           
-          <div style={{ backgroundColor: "var(--color-surface)", borderRadius: "0.5rem", boxShadow: "var(--shadow-card)", overflow: "hidden" }}>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <table className="data-table">
               <thead>
                 <tr>
@@ -85,12 +86,17 @@ export default async function SuperAdminDashboardPage() {
                   <th>Assigned Pet</th>
                   <th>Parent / Organisation</th>
                   <th>Created At</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {qrs.map((qr) => (
-                  <tr key={qr.id}>
-                    <td style={{ fontWeight: 600, fontFamily: "var(--font-sans)" }}>{qr.shortId}</td>
+                  <tr key={qr.id} className="hover:bg-gray-50 transition-colors">
+                    <td style={{ fontWeight: 600, fontFamily: "var(--font-sans)" }}>
+                      <Link href={`/superadmin/qr/${qr.shortId}`} className="text-[#fb5e29] hover:underline flex items-center gap-1">
+                        {qr.shortId}
+                      </Link>
+                    </td>
                     <td>
                       <span className={`badge badge-${qr.status.toLowerCase()}`}>
                         {qr.status}
@@ -121,11 +127,16 @@ export default async function SuperAdminDashboardPage() {
                     <td style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>
                       {formatDate(qr.createdAt)}
                     </td>
+                    <td>
+                      <Link href={`/superadmin/qr/${qr.shortId}`} className="text-sm font-semibold text-gray-900 hover:text-[#fb5e29]">
+                        View Details &rarr;
+                      </Link>
+                    </td>
                   </tr>
                 ))}
                 {qrs.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: "center", padding: "3rem", color: "var(--color-text-muted)" }}>
+                    <td colSpan={6} style={{ textAlign: "center", padding: "3rem", color: "var(--color-text-muted)" }}>
                       No QR codes found in the system.
                     </td>
                   </tr>

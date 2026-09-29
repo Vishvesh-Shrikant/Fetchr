@@ -4,20 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 
 export function PublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <nav
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-        backgroundColor: "var(--color-surface)",
-        position: "sticky",
-        top: 0,
-        zIndex: 30,
-      }}
-    >
+    <nav className="sticky top-0 z-50 backdrop-blur-md bg-white/70 border-b border-gray-200">
       <div
         style={{
           maxWidth: 1400,
@@ -33,9 +26,9 @@ export function PublicNavbar() {
           <Image
             src="/images/Fetchr-Orange.png"
             alt="Fetchr Logo"
-            width={120}
-            height={40}
-            style={{ width: "auto", height: 36, objectFit: "contain", display: "block" }}
+            width={180}
+            height={64}
+            style={{ width: "auto", height: "100%", maxHeight: "64px", objectFit: "contain", display: "block" }}
             priority
           />
         </Link>
@@ -51,18 +44,16 @@ export function PublicNavbar() {
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", marginLeft: "1rem" }}>
             <Link
               href="/auth/login"
-              className="btn btn-secondary"
-              style={{ borderRadius: "2rem", padding: "0.4rem 1.25rem", border: "2px solid var(--color-text)", backgroundColor: "transparent", color: "var(--color-text)", fontSize: "0.875rem" }}
+              className={buttonVariants({ variant: "ghost" })}
             >
-            Login
-          </Link>
-          <Link
-            href="/auth/register"
-            className="btn btn-primary"
-            style={{ borderRadius: "2rem", padding: "0.4rem 1.25rem", fontSize: "0.875rem" }}
-          >
-            Get Started Free
-          </Link>
+              Login
+            </Link>
+            <Link
+              href="/auth/register"
+              className={buttonVariants({ variant: "default" })}
+            >
+              Get Started Free
+            </Link>
           </div>
         </div>
 
@@ -98,17 +89,15 @@ export function PublicNavbar() {
           </Link>
           <Link
             href="/auth/login"
-            className="btn btn-secondary"
+            className={buttonVariants({ variant: "ghost", className: "w-full justify-center" })}
             onClick={() => setMobileMenuOpen(false)}
-            style={{ borderRadius: "2rem", justifyContent: "center", border: "2px solid var(--color-text)", backgroundColor: "transparent", color: "var(--color-text)" }}
           >
             Login
           </Link>
           <Link
             href="/auth/register"
-            className="btn btn-primary"
+            className={buttonVariants({ variant: "default", className: "w-full justify-center" })}
             onClick={() => setMobileMenuOpen(false)}
-            style={{ borderRadius: "2rem", justifyContent: "center" }}
           >
             Get Started Free
           </Link>

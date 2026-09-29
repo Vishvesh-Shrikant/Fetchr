@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { registerPetParentAction, registerOrgAction, type ActionResult } from "@/app/actions/auth";
 import { UserRound, Building2, AlertCircle, Eye, EyeOff, UserPlus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 
 type Tab = "pet_parent" | "organisation";
 
@@ -118,8 +119,9 @@ export default function RegisterPage() {
             {petParentState?.fieldErrors?.email && <p className="form-error">{petParentState.fieldErrors.email[0]}</p>}
           </div>
           <div className="form-group">
-            <label htmlFor="pp-phone" className="form-label">Phone <span style={{ color: "var(--color-text-subtle)" }}>(optional)</span></label>
-            <input id="pp-phone" name="phone" type="tel" placeholder="+91 98765 43210" className="form-input" />
+            <label htmlFor="pp-phone" className="form-label">Phone</label>
+            <input id="pp-phone" name="phone" type="tel" required placeholder="+91 98765 43210" className="form-input" />
+            {petParentState?.fieldErrors?.phone && <p className="form-error">{petParentState.fieldErrors.phone[0]}</p>}
           </div>
           <div className="form-group">
             <label htmlFor="pp-password" className="form-label">Password</label>
@@ -145,8 +147,8 @@ export default function RegisterPage() {
             <input id="pp-confirm" name="confirmPassword" type="password" required placeholder="Repeat password" className="form-input" />
             {petParentState?.fieldErrors?.confirmPassword && <p className="form-error">{petParentState.fieldErrors.confirmPassword[0]}</p>}
           </div>
-          <button id="register-pet-parent-submit" type="submit" disabled={petParentPending} className="btn btn-primary" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
-            <UserPlus size={16} />
+          <button id="register-pet-parent-submit" type="submit" disabled={petParentPending} className={buttonVariants({ variant: "default", size: "lg", className: "w-full mt-2" })}>
+            <UserPlus size={18} className="mr-2" />
             {petParentPending ? "Creating account…" : "Create Pet Parent Account"}
           </button>
         </form>
@@ -171,6 +173,12 @@ export default function RegisterPage() {
               <div className="form-group">
                 <label htmlFor="org-email" className="form-label">Your Email</label>
                 <input id="org-email" name="email" type="email" required placeholder="you@ngo.org" className="form-input" />
+                {orgState?.fieldErrors?.email && <p className="form-error">{orgState.fieldErrors.email[0]}</p>}
+              </div>
+              <div className="form-group">
+                <label htmlFor="org-phone" className="form-label">Phone</label>
+                <input id="org-phone" name="phone" type="tel" required placeholder="+91 98765 43210" className="form-input" />
+                {orgState?.fieldErrors?.phone && <p className="form-error">{orgState.fieldErrors.phone[0]}</p>}
               </div>
               <div className="form-group">
                 <label htmlFor="org-password" className="form-label">Password</label>
@@ -219,16 +227,16 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <button id="register-org-submit" type="submit" disabled={orgPending} className="btn btn-primary" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
-            <Building2 size={16} />
+          <button id="register-org-submit" type="submit" disabled={orgPending} className={buttonVariants({ variant: "default", size: "lg", className: "w-full mt-2" })}>
+            <Building2 size={18} className="mr-2" />
             {orgPending ? "Creating account…" : "Register Organisation"}
           </button>
         </form>
       )}
 
-      <p style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.875rem", color: "var(--color-text-muted)" }}>
+      <p className="text-center mt-6 text-sm text-gray-500">
         Already have an account?{" "}
-        <Link href="/auth/login" style={{ color: "var(--color-primary)", fontWeight: 600, textDecoration: "none" }}>
+        <Link href="/auth/login" className="text-[#fb5e29] font-semibold hover:underline">
           Sign in
         </Link>
       </p>
