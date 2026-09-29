@@ -109,7 +109,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+      <div className="content-area flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Dashboard</h1>
           <p className="text-sm text-gray-500">
@@ -122,7 +122,7 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      <div style={{ padding: "2rem" }}>
+      <div className="content-area" style={{ paddingTop: 0 }}>
         {/* ── Stat Blocks ──────────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
           {stats.map((s) => (
@@ -133,10 +133,10 @@ export default async function DashboardPage() {
               >
                 {s.icon}
               </div>
-              <div className="text-3xl font-extrabold text-gray-900 tracking-tight leading-none">
+              <div className="stat-number" style={{ fontSize: "2rem", color: "var(--color-text)" }}>
                 {s.value}
               </div>
-              <div className="text-sm text-gray-500 mt-2 font-medium">
+              <div className="text-sm mt-2 font-medium" style={{ color: "var(--color-text-muted)" }}>
                 {s.label}
               </div>
             </div>
@@ -155,7 +155,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          <div style={{ border: "1px solid var(--color-border)", backgroundColor: "var(--color-surface)" }}>
+          <div style={{ border: "1px solid var(--color-border)" }}>
             {data.recentPets.length === 0 ? (
               <div className="py-16 text-center bg-white border border-gray-200 rounded-xl shadow-sm">
                 <PawPrint size={48} className="text-gray-300 mx-auto mb-4" />

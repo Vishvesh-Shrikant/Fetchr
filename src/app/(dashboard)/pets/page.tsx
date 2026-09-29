@@ -103,7 +103,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
           alignItems: "center",
         }}
       >
-        <form style={{ display: "flex", gap: "0.75rem", flex: 1, flexWrap: "wrap", alignItems: "center" }}>
+        <form style={{ display: "flex", gap: "0.75rem", flex: 1, flexWrap: "wrap", alignItems: "center" }} className="filter-row">
           <div style={{ position: "relative", minWidth: 240, flex: 1 }}>
             <Search size={15} style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "var(--color-text-subtle)" }} />
             <input
@@ -129,7 +129,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
       </div>
 
       {/* Table */}
-      <div style={{ backgroundColor: "var(--color-surface)" }}>
+      <div>
         {petsResult.length === 0 ? (
           <div style={{ padding: "5rem", textAlign: "center" }}>
             <PawPrint size={48} color="var(--color-border-strong)" style={{ margin: "0 auto 1rem" }} />

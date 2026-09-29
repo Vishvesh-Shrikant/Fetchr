@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { submitFinderReportAction } from "@/app/actions/finder";
-import { CheckCircle2, Navigation, AlertTriangle } from "lucide-react";
+import { CheckCircle2, AlertTriangle } from "lucide-react";
 
 export function ReportFoundForm({ petId, petName }: { petId: string; petName: string }) {
   const [isOpen, setIsOpen] = useState(false);

@@ -39,13 +39,19 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
     const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
     let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
     
-    // Expand SVG viewBox and inject text
+    // Expand SVG viewBox and capture dimensions, then inject a white rect + text label
+    let svgWidth = 37;
     svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
-      const newH = parseInt(h) + 6;
+      svgWidth = parseInt(w);
+      const newH = parseInt(h) + 8;
       return `viewBox="0 0 ${w} ${newH}"`;
     });
-    // The default QRCode SVG has a path, we insert text before </svg>
-    svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="4" fill="black">${shortId}</text></svg>`);
+    // White background rect for the label strip + black shortId text
+    svg = svg.replace("</svg>", [
+      `<rect x="0" y="92%" width="${svgWidth}" height="8%" fill="white"/>`,
+      `<text x="50%" y="97%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-size="4.5" font-weight="bold" fill="black">${shortId}</text>`,
+      `</svg>`,
+    ].join(""));
     
     const s3Key = `qrcodes/${shortId}.svg`;
     const buffer = Buffer.from(svg);

@@ -84,9 +84,9 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           <Image
             src="/images/Fetchr-White.png"
             alt="Fetchr Logo"
-            width={90}
-            height={26}
-            style={{ width: "auto", height: 26, objectFit: "contain" }}
+            width={160}
+            height={40}
+            style={{ width: "auto", height: 40, objectFit: "contain" }}
             priority
           />
         </Link>

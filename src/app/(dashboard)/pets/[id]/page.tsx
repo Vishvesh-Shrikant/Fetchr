@@ -74,9 +74,14 @@ export default async function PetDetailPage({ params }: Props) {
                 <Pencil size={14} /> Edit
               </Link>
               {qrCode && (
-                <Link href={`/pets/${id}/qr`} className="btn btn-secondary btn-sm" id="pet-qr-btn">
+                <a
+                  href={`/api/qr/download?shortId=${qrCode.shortId}&name=${encodeURIComponent(pet.name)}`}
+                  download={`QR_${pet.name}.png`}
+                  className="btn btn-secondary btn-sm"
+                  id="pet-qr-btn"
+                >
                   <QrCode size={14} /> Download QR
-                </Link>
+                </a>
               )}
             </div>
           )}
@@ -189,9 +194,15 @@ export default async function PetDetailPage({ params }: Props) {
                   <img src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${qrCode.shortId}`} alt="QR Code" style={{ width: 150, height: 150 }} />
                 </div>
                 
-                <Link href={`/pets/${id}/qr`} className="btn btn-secondary btn-sm" id="pet-detail-qr-download" style={{ marginTop: "0.5rem", width: "fit-content" }}>
+                <a
+                  href={`/api/qr/download?shortId=${qrCode.shortId}&name=${encodeURIComponent(pet.name)}`}
+                  download={`QR_${pet.name}.png`}
+                  className="btn btn-secondary btn-sm"
+                  id="pet-detail-qr-download"
+                  style={{ marginTop: "0.5rem", width: "fit-content" }}
+                >
                   <QrCode size={14} /> Download QR Code
-                </Link>
+                </a>
               </div>
             ) : (
               <div style={{ padding: "1.5rem", border: "1px dashed var(--color-border-strong)", textAlign: "center" }}>

@@ -88,9 +88,17 @@ export function PetActionsDropdown({ petId, petName, petStatus, publicId, shortI
           <Link href={`/pets/${petId}/edit`} className="dropdown-item" role="menuitem">
             <Pencil size={14} /> Edit
           </Link>
-          <Link href={`/pets/${petId}/qr`} className="dropdown-item" role="menuitem">
-            <QrCode size={14} /> Download QR
-          </Link>
+          {shortId && (
+            <a
+              href={`/api/qr/download?shortId=${shortId}&name=${encodeURIComponent(petName)}`}
+              download={`QR_${petName}.png`}
+              className="dropdown-item"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+            >
+              <QrCode size={14} /> Download QR
+            </a>
+          )}
           <hr style={{ margin: "0.25rem 0", border: "none", borderTop: "1px solid var(--color-border)" }} />
 
           {/* Lost / Found toggle */}
