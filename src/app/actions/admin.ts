@@ -21,37 +21,63 @@ function generatePasscode(length: number = 8) {
   return Array.from(array, (byte) => chars[byte % chars.length]).join("");
 }
 
-export async function generateQRTagsAction(count: number): Promise<AdminActionResult & { count?: number, tags?: any[] }> {
+export async function generateQRTagsAction(
+  count: number,
+  meta?: { organisationId?: string | null; material?: string },
+): Promise<AdminActionResult & { count?: number, tags?: any[] }> {
   await requireSuperAdmin();
 
   if (count < 1 || count > 1000) {
     return { success: false, error: "Count must be between 1 and 1000." };
   }
 
+  // Generate unique shortIds with DB collision check
+  const generatedShortIds = new Set<string>();
+  while (generatedShortIds.size < count) {
+    generatedShortIds.add(generateShortId(6));
+  }
+  const existingRecords = await db.qrCode.findMany({
+    where: { shortId: { in: Array.from(generatedShortIds) } },
+    select: { shortId: true },
+  });
+  if (existingRecords.length > 0) {
+    const existingSet = new Set(existingRecords.map((r) => r.shortId));
+    for (const bad of existingSet) {
+      generatedShortIds.delete(bad);
+    }
+    while (generatedShortIds.size < count) {
+      const candidate = generateShortId(6);
+      if (!existingSet.has(candidate)) {
+        generatedShortIds.add(candidate);
+      }
+    }
+  }
+
+  const shortIdList = Array.from(generatedShortIds);
   const tagsToCreate = [];
   
   for (let i = 0; i < count; i++) {
     const id = nanoid();
-    const shortId = generateShortId(6);
+    const shortId = shortIdList[i];
     const passcode = generatePasscode(8);
     const code = nanoid();
     
     const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
     let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
     
-    // Expand SVG viewBox and capture dimensions, then inject a white rect + text label
+    // Expand SVG viewBox and capture dimensions, then inject a full white background + text label
     let svgWidth = 37;
+    let svgHeight = 37;
     svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
       svgWidth = parseInt(w);
-      const newH = parseInt(h) + 8;
+      svgHeight = parseInt(h);
+      const newH = svgHeight + 8;
       return `viewBox="0 0 ${w} ${newH}"`;
     });
-    // White background rect for the label strip + black shortId text
-    svg = svg.replace("</svg>", [
-      `<rect x="0" y="92%" width="${svgWidth}" height="8%" fill="white"/>`,
-      `<text x="50%" y="97%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-size="4.5" font-weight="bold" fill="black">${shortId}</text>`,
-      `</svg>`,
-    ].join(""));
+    // Inject full white background rect covering the entire expanded canvas
+    svg = svg.replace(/(<svg[^>]*>)/i, `$1<rect width="100%" height="100%" fill="#ffffff"/>`);
+    // Append shortId text before </svg>
+    svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="monospace, sans-serif" font-size="4.5" font-weight="bold" fill="#000000">${shortId}</text></svg>`);
     
     const s3Key = `qrcodes/${shortId}.svg`;
     const buffer = Buffer.from(svg);
@@ -76,7 +102,11 @@ export async function generateQRTagsAction(count: number): Promise<AdminActionRe
     await db.qrCode.createMany({ data: batch });
   }
 
-  await logActivity("GENERATE_QR_TAGS", { count });
+  await logActivity("GENERATE_QR_TAGS", {
+    count,
+    targetOrganisationId: meta?.organisationId ?? null,
+    material: meta?.material?.slice(0, 40) ?? null,
+  });
 
   revalidatePath("/superadmin/qr");
   return { success: true, count, tags: tagsToCreate };

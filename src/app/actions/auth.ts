@@ -106,11 +106,15 @@ export async function loginAction(
     path: "/",
   });
 
-  // Redirect based on role
+  // Redirect to callbackUrl if safely provided (internal relative path only)
+  const callbackUrl = (formData.get("callbackUrl") as string | null)?.trim();
+  if (callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") && !callbackUrl.includes("\\")) {
+    redirect(callbackUrl);
+  }
+
+  // Fallback redirect based on role
   if (user.role === "SUPER_ADMIN") {
     redirect("/superadmin");
-  } else if (user.userType === "ORGANISATION_USER") {
-    redirect("/dashboard");
   } else {
     redirect("/dashboard");
   }
@@ -191,7 +195,11 @@ export async function registerPetParentAction(
     `
   });
 
-  redirect("/auth/login?registered=true");
+  const callbackUrl = (formData.get("callbackUrl") as string | null)?.trim();
+  const dest = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") && !callbackUrl.includes("\\")
+    ? `/auth/login?registered=true&callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/auth/login?registered=true";
+  redirect(dest);
 }
 
 // ─── Register Organisation ────────────────────────────────────────────────────
@@ -292,7 +300,11 @@ export async function registerOrgAction(
     `
   });
 
-  redirect("/auth/login?registered=true");
+  const callbackUrl = (formData.get("callbackUrl") as string | null)?.trim();
+  const dest = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") && !callbackUrl.includes("\\")
+    ? `/auth/login?registered=true&callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/auth/login?registered=true";
+  redirect(dest);
 }
 
 // ─── Logout ───────────────────────────────────────────────────────────────────

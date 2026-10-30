@@ -1,11 +1,25 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { generateQRTagsAction, lookupQRAction, bulkUpdateQRStatusAction } from "@/app/actions/admin";
 import * as XLSX from "xlsx";
-import { Download, PlusCircle, Search, QrCode, ClipboardList, PackageSearch, AlertCircle, X } from "lucide-react";
+import QRCode from "qrcode";
+import {
+  Download,
+  Search,
+  QrCode,
+  ClipboardList,
+  PackageSearch,
+  AlertCircle,
+  Factory,
+  Layers,
+  Building2,
+  Loader2,
+  CheckCircle2,
+  Sparkles,
+  Hash,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -27,141 +41,461 @@ interface QRManagerProps {
     unassigned: number;
     active: number;
   };
+  organisations: { id: string; name: string }[];
 }
 
-export function QRManager({ recentTags, stats }: QRManagerProps) {
-  const [activeTab, setActiveTab] = useState<"GENERATE" | "TABLE" | "SCAN">("GENERATE");
+type Tab = "GENERATE" | "TABLE" | "SCAN";
+
+const STAT_META: Record<string, { label: string; tint: string }> = {
+  total: { label: "Total tags", tint: "text-white" },
+  unassigned: { label: "Unassigned", tint: "text-amber-400" },
+  active: { label: "Active", tint: "text-emerald-400" },
+};
+
+const STATUS_CHIP: Record<string, string> = {
+  ACTIVE: "bg-emerald-500/10 text-emerald-400 ring-emerald-500/30",
+  PENDING_PRINT: "bg-amber-500/10 text-amber-400 ring-amber-500/30",
+  UNASSIGNED: "bg-sky-500/10 text-sky-400 ring-sky-500/30",
+  INACTIVE: "bg-zinc-800/60 text-zinc-400 ring-zinc-700",
+  REPLACED: "bg-zinc-800/60 text-zinc-400 ring-zinc-700",
+};
+
+const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1";
+
+export function QRManager({ recentTags, stats, organisations }: QRManagerProps) {
+  const [activeTab, setActiveTab] = useState<Tab>("GENERATE");
+
+  const tabs: { key: Tab; label: string; icon: typeof Factory }[] = [
+    { key: "GENERATE", label: "Tag Factory", icon: Factory },
+    { key: "TABLE", label: "Recent Tags", icon: ClipboardList },
+    { key: "SCAN", label: "Scan to Reveal", icon: PackageSearch },
+  ];
 
   return (
     <div>
       {/* Stats row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {Object.entries(stats).map(([key, val]) => (
-          <div key={key} className="bg-white border border-gray-200 rounded-xl p-6 text-center shadow-sm">
-            <div className="text-4xl font-extrabold text-gray-900 mb-2">{val}</div>
-            <div className="text-sm font-bold text-gray-500 uppercase tracking-wider">
-              {key}
+      <div className="mb-6 grid grid-cols-3 gap-3 lg:gap-5">
+        {Object.entries(stats).map(([key, val]) => {
+          const meta = STAT_META[key] ?? { label: key, tint: "text-white" };
+          return (
+            <div key={key} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-sm">
+              <div className={`font-heading text-3xl font-extrabold sm:text-4xl ${meta.tint}`}>{val}</div>
+              <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-zinc-500 sm:text-sm">
+                {meta.label}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-8 p-1 bg-gray-100 rounded-full w-fit">
-        <button
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "GENERATE" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
-          onClick={() => setActiveTab("GENERATE")}
-        >
-          <PlusCircle size={16} /> Mass Generate
-        </button>
-        <button
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "TABLE" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
-          onClick={() => setActiveTab("TABLE")}
-        >
-          <ClipboardList size={16} /> Recent Tags
-        </button>
-        <button
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors ${activeTab === "SCAN" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-900"}`}
-          onClick={() => setActiveTab("SCAN")}
-        >
-          <PackageSearch size={16} /> Scan to Reveal
-        </button>
+      <div
+        role="tablist"
+        className="mb-6 flex w-full gap-1 overflow-x-auto rounded-[3px] border border-zinc-200 bg-zinc-100 p-1 sm:w-fit"
+      >
+        {tabs.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            id={`qr-tab-${key.toLowerCase()}`}
+            role="tab"
+            aria-selected={activeTab === key}
+            type="button"
+            onClick={() => setActiveTab(key)}
+            className={`flex shrink-0 items-center gap-2 rounded-[3px] px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === key ? "bg-brand-500 text-white shadow-sm" : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
+            <Icon size={16} /> {label}
+          </button>
+        ))}
       </div>
 
-      {/* Tab Content */}
-      <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", minHeight: 400, position: "relative", overflow: "hidden" }}>
-        <AnimatePresence mode="wait">
-          {activeTab === "GENERATE" && (
-            <motion.div key="GENERATE" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <GenerateTab />
-            </motion.div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.2 }}
+        >
+          {activeTab === "GENERATE" && <FactoryTab organisations={organisations} />}
+          {activeTab === "TABLE" && <TableTab recentTags={recentTags} />}
+          {activeTab === "SCAN" && <ScanTab />}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ───────────────────────── Tag Factory ───────────────────────── */
+
+const MATERIALS = [
+  {
+    key: "ALUMINIUM",
+    label: "Anodised Aluminium",
+    note: "Lightweight, laser-etched",
+    body: "from-zinc-200 via-zinc-300 to-zinc-500",
+    ink: "text-zinc-900",
+    swatch: "from-zinc-200 to-zinc-500",
+  },
+  {
+    key: "ACRYLIC",
+    label: "Matte Acrylic",
+    note: "Brand orange, UV-printed",
+    body: "bg-brand-500",
+    ink: "text-white",
+    swatch: "bg-brand-500",
+  },
+  {
+    key: "STAINLESS",
+    label: "Brushed Stainless",
+    note: "Premium, scratch resistant",
+    body: "bg-slate-300",
+    ink: "text-slate-900",
+    swatch: "bg-slate-300",
+  },
+  {
+    key: "PVC",
+    label: "Soft PVC",
+    note: "Flexible, budget friendly",
+    body: "bg-sky-500",
+    ink: "text-white",
+    swatch: "bg-sky-500",
+  },
+  {
+    key: "SILICONE",
+    label: "Silicone",
+    note: "Rubberised, collar safe",
+    body: "bg-zinc-800",
+    ink: "text-white",
+    swatch: "bg-zinc-800",
+  },
+] as const;
+
+type Material = (typeof MATERIALS)[number];
+
+const PRESETS = [50, 100, 250, 500, 1000];
+const MAX_PREVIEW = 12;
+const SAMPLE_IDS = ["K7M2QX", "P9R4TB", "A3F8ZD", "W5N6HC", "T2V9LJ", "R8B4YE", "M6G1XS", "D4C7PU", "H9J3KW", "Z1Q5NA", "F7T2VB", "L3E8RM"];
+
+function TagPreview({
+  material,
+  label,
+  qr,
+  isSvgUrl,
+}: {
+  material: Material;
+  label: string;
+  qr: string | null;
+  isSvgUrl?: boolean;
+}) {
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[200px]">
+      {/* Die-cut line */}
+      <div className="pointer-events-none absolute -inset-2 rounded-full border border-dashed border-brand-400/50" />
+      {/* Tag body */}
+      <div
+        className={`absolute inset-0 rounded-full ${material.body} shadow-lg ring-1 ring-black/10`}
+      >
+        {/* Inner bevel */}
+        <div className="absolute inset-[4%] rounded-full ring-1 ring-black/10" />
+        {/* Key-ring hole */}
+        <div className="absolute left-1/2 top-[5%] h-[9%] w-[9%] -translate-x-1/2 rounded-full bg-zinc-200 shadow-inner ring-1 ring-zinc-300" />
+        {/* QR plate */}
+        <div className="absolute left-[24%] top-[19%] aspect-square w-[52%] overflow-hidden rounded-[12%] bg-white p-[3%] shadow-md">
+          {qr ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={qr}
+              alt={`QR ${label}`}
+              className={isSvgUrl ? "h-auto w-full object-top" : "h-full w-full"}
+              draggable={false}
+            />
+          ) : (
+            <div className="h-full w-full animate-pulse rounded bg-zinc-200" />
           )}
-          {activeTab === "TABLE" && (
-            <motion.div key="TABLE" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <TableTab recentTags={recentTags} />
-            </motion.div>
-          )}
-          {activeTab === "SCAN" && (
-            <motion.div key="SCAN" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-              <ScanTab />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </div>
+        {/* Labels */}
+        <div className={`absolute inset-x-0 top-[74%] text-center ${material.ink}`}>
+          <div className="font-mono text-[11px] font-black tracking-[0.2em] sm:text-xs">{label}</div>
+          <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.25em] opacity-70">fetchr · scan me</div>
+        </div>
       </div>
     </div>
   );
 }
 
-// ─── Generate Tab ─────────────────────────────────────────────────────────────
-
-function GenerateTab() {
-  const [count, setCount] = useState<number>(50);
+function FactoryTab({ organisations }: { organisations: { id: string; name: string }[] }) {
+  const [count, setCount] = useState<number>(100);
+  const [tenantId, setTenantId] = useState<string>("");
+  const [materialKey, setMaterialKey] = useState<Material["key"]>("ACRYLIC");
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ success: boolean; error?: string; count?: number } | null>(null);
+  const [batch, setBatch] = useState<any[] | null>(null);
+  const [sampleQrs, setSampleQrs] = useState<(string | null)[]>(() => Array(MAX_PREVIEW).fill(null));
+
+  const material = MATERIALS.find((m) => m.key === materialKey)!;
+  const tenantName = organisations.find((o) => o.id === tenantId)?.name ?? "Unassigned stock";
+  const clampedCount = Math.min(1000, Math.max(1, Number.isFinite(count) ? count : 1));
+
+  // Sample QR codes for the preview grid (generated locally, never stored).
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      SAMPLE_IDS.map((id) =>
+        QRCode.toDataURL(`${window.location.origin}/tag/${id}`, { margin: 0, width: 240 }).catch(() => null),
+      ),
+    ).then((urls) => {
+      if (!cancelled) setSampleQrs(urls);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const exportBatch = (tags: any[], qty: number) => {
+    const data = tags.map((t) => ({
+      ID: t.id,
+      ShortID: t.shortId,
+      Passcode: t.passcode,
+      Status: t.status,
+      ImageURL: t.s3Key,
+      Tenant: tenantName,
+      Material: material.label,
+      CreatedAt: formatDate(t.createdAt),
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "NewQRTags");
+    XLSX.writeFile(workbook, `fetchr_new_tags_${qty}.xlsx`);
+  };
 
   const handleGenerate = () => {
+    if (clampedCount >= 250 && !window.confirm(`Generate ${clampedCount} tags? Large batches can take a few minutes.`)) {
+      return;
+    }
+    setBatch(null);
     startTransition(async () => {
-      const res = await generateQRTagsAction(count);
+      const res = await generateQRTagsAction(clampedCount, {
+        organisationId: tenantId || null,
+        material: material.key,
+      });
       setResult(res);
       if (res.success && res.tags) {
-        const data = res.tags.map(t => ({
-          ID: t.id,
-          ShortID: t.shortId,
-          Passcode: t.passcode,
-          Status: t.status,
-          ImageURL: t.s3Key,
-          CreatedAt: formatDate(t.createdAt),
-        }));
-        const worksheet = XLSX.utils.json_to_sheet(data);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "NewQRTags");
-        XLSX.writeFile(workbook, `fetchr_new_tags_${count}.xlsx`);
+        setBatch(res.tags);
+        exportBatch(res.tags, clampedCount);
       }
     });
   };
 
-  return (
-    <div style={{ padding: "3rem", maxWidth: 600, margin: "0 auto", textAlign: "center" }}>
-      <QrCode size={48} color="var(--color-primary)" style={{ margin: "0 auto 1.5rem" }} />
-      <h2 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.75rem" }}>Generate New QR Tags</h2>
-      <p style={{ color: "var(--color-text-muted)", marginBottom: "2rem" }}>
-        Generate batches of unassigned QR tags. These will be added to the database and can be exported as a CSV for printing.
-      </p>
+  const previewTags = useMemo(() => {
+    if (batch) return batch.slice(0, MAX_PREVIEW).map((t) => ({ label: t.shortId as string, qr: t.s3Key as string, svg: true }));
+    return Array.from({ length: Math.min(clampedCount, MAX_PREVIEW) }, (_, i) => ({
+      label: SAMPLE_IDS[i],
+      qr: sampleQrs[i],
+      svg: false,
+    }));
+  }, [batch, clampedCount, sampleQrs]);
 
-      <div style={{ display: "flex", gap: "1rem", justifyContent: "center", marginBottom: "2rem" }}>
-        <input
-          type="number"
-          min="1"
-          max="1000"
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-          className="form-input"
-          style={{ width: 120, fontSize: "1.25rem", textAlign: "center", fontWeight: 700 }}
-        />
+  const shownCount = previewTags.length;
+  const totalShown = batch ? batch.length : clampedCount;
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+      {/* ── Config panel ── */}
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 lg:col-span-4 shadow-sm">
+        <h2 className="mb-1 flex items-center gap-2 font-heading text-lg font-bold text-zinc-900">
+          <Sparkles size={18} className="text-brand-500" /> Batch configuration
+        </h2>
+        <p className="mb-6 text-sm text-zinc-500">Set up a manufacturer-ready run of circular die-cut tags.</p>
+
+        {/* Quantity */}
+        <div className="mb-6">
+          <div className="mb-2 flex items-center justify-between">
+            <label htmlFor="batch-quantity" className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
+              <Hash size={14} className="text-zinc-400" /> Batch quantity
+            </label>
+            <input
+              aria-label="Batch quantity value"
+              type="number"
+              min={1}
+              max={1000}
+              value={count}
+              onChange={(e) => setCount(Number(e.target.value))}
+              onBlur={() => setCount(clampedCount)}
+              className="h-9 w-24 rounded-lg border border-zinc-300 bg-white px-3 text-right font-mono text-sm font-bold text-zinc-900 focus:border-brand-500 focus:outline-none"
+            />
+          </div>
+          <input
+            id="batch-quantity"
+            type="range"
+            min={1}
+            max={1000}
+            step={1}
+            value={clampedCount}
+            onChange={(e) => setCount(Number(e.target.value))}
+            className="h-2 w-full cursor-pointer appearance-none rounded-full bg-zinc-200 accent-brand-500"
+          />
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setCount(p)}
+                className={`rounded-[3px] px-3 py-1 text-xs font-bold ring-1 transition-colors ${
+                  clampedCount === p
+                    ? "bg-brand-50 text-brand-700 ring-brand-300"
+                    : "bg-zinc-50 text-zinc-600 ring-zinc-200 hover:text-zinc-900 hover:bg-zinc-100"
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Tenant */}
+        <div className="mb-6">
+          <label htmlFor="batch-tenant" className="mb-2 flex items-center gap-2 text-sm font-semibold text-zinc-700">
+            <Building2 size={14} className="text-zinc-400" /> Target NGO / Tenant
+          </label>
+          <select
+            id="batch-tenant"
+            value={tenantId}
+            onChange={(e) => setTenantId(e.target.value)}
+            className="h-12 w-full rounded-xl border border-zinc-300 bg-white px-4 text-sm text-zinc-900 focus:border-brand-500 focus:outline-none"
+          >
+            <option value="">Unassigned stock (general)</option>
+            {organisations.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Material */}
+        <fieldset className="mb-6">
+          <legend className="mb-2 flex items-center gap-2 text-sm font-semibold text-zinc-700">
+            <Layers size={14} className="text-zinc-400" /> Material
+          </legend>
+          <div className="space-y-2">
+            {MATERIALS.map((m) => {
+              const selected = m.key === materialKey;
+              return (
+                <label
+                  key={m.key}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${
+                    selected ? "border-brand-500 bg-brand-50/60" : "border-zinc-200 bg-zinc-50 hover:border-zinc-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="material"
+                    value={m.key}
+                    checked={selected}
+                    onChange={() => setMaterialKey(m.key)}
+                    className="sr-only"
+                  />
+                  <span className={`h-9 w-9 shrink-0 rounded-full ${m.swatch} ring-1 ring-black/10`} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-zinc-900">{m.label}</span>
+                    <span className="block text-xs text-zinc-500">{m.note}</span>
+                  </span>
+                  {selected && <CheckCircle2 size={18} className="shrink-0 text-brand-500" />}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {/* Summary + CTA */}
+        <div className="mb-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm">
+          <dl className="space-y-1.5">
+            <div className="flex justify-between gap-3"><dt className="text-zinc-500">Quantity</dt><dd className="font-semibold text-zinc-900">{clampedCount}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-zinc-500">Tenant</dt><dd className="truncate font-semibold text-zinc-900">{tenantName}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-zinc-500">Material</dt><dd className="font-semibold text-zinc-900">{material.label}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-zinc-500">Output</dt><dd className="font-semibold text-zinc-900">.xlsx + SVG art</dd></div>
+          </dl>
+        </div>
+
         <button
+          type="button"
+          id="generate-tags-btn"
           onClick={handleGenerate}
           disabled={isPending}
-          className={buttonVariants({ variant: "default", size: "lg", className: "w-40" })}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-[3px] bg-brand-500 text-base font-bold text-white shadow-sm transition-all hover:bg-brand-600 disabled:opacity-70"
         >
-          {isPending ? "Generating..." : "Generate Tags"}
+          {isPending ? <Loader2 size={20} className="animate-spin" /> : <Factory size={20} />}
+          {isPending ? `Generating ${clampedCount} tags…` : `Generate ${clampedCount} tags`}
         </button>
-      </div>
+        <p className="mt-2 text-center text-xs text-zinc-500">
+          Tenant and material are recorded in the export and activity log; tags are created as Unassigned.
+        </p>
 
-      {result?.success && (
-        <div style={{ padding: "1rem", backgroundColor: "var(--color-success-bg)", color: "var(--color-success)", fontWeight: 600 }}>
-          Successfully generated {result.count} new tags. Refresh the Table tab to view them.
+        {result?.success && (
+          <p className="mt-4 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-700 border border-emerald-200">
+            <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> Generated {result.count} tags and downloaded the Excel manifest.
+          </p>
+        )}
+        {result?.error && (
+          <p className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-700 border border-rose-200" role="alert">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" /> {result.error}
+          </p>
+        )}
+      </section>
+
+      {/* ── Preview grid ── */}
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 lg:col-span-8 shadow-sm">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-zinc-900">
+              <QrCode size={18} className="text-brand-500" /> Die-cut preview
+            </h2>
+            <p className="text-xs text-zinc-500">
+              {batch
+                ? `Showing ${shownCount} of ${totalShown} generated tags`
+                : `Sample layout · showing ${shownCount} of ${totalShown} (placeholder codes)`}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`${pill} ${batch ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-zinc-100 text-zinc-600 ring-zinc-200"}`}>
+              {batch ? "Batch ready" : "Preview"}
+            </span>
+            {batch && (
+              <button
+                type="button"
+                onClick={() => exportBatch(batch, batch.length)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-zinc-300 bg-white px-4 text-xs font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50"
+              >
+                <Download size={13} /> Re-download manifest
+              </button>
+            )}
+          </div>
         </div>
-      )}
-      {result?.error && (
-        <div style={{ padding: "1rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontWeight: 600 }}>
-          {result.error}
+
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-5 sm:p-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
+            {previewTags.map((t, i) => (
+              <TagPreview key={`${t.label}-${i}`} material={material} label={t.label} qr={t.qr} isSvgUrl={t.svg} />
+            ))}
+          </div>
         </div>
-      )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-zinc-500">
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full border border-dashed border-brand-500" /> Die-cut line
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full bg-zinc-300 ring-1 ring-zinc-400" /> Key-ring hole
+          </span>
+          <span>Each tag links to <span className="font-mono">/tag/&lt;ShortID&gt;</span></span>
+        </div>
+      </section>
     </div>
   );
 }
 
-// ─── Table Tab ────────────────────────────────────────────────────────────────
+/* ───────────────────────── Table Tab ───────────────────────── */
 
 function TableTab({ recentTags }: { recentTags: QRTag[] }) {
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
@@ -171,14 +505,14 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
 
   const filteredTags = useMemo(() => {
     if (filterStatus === "ALL") return recentTags;
-    return recentTags.filter(t => t.status === filterStatus);
+    return recentTags.filter((t) => t.status === filterStatus);
   }, [recentTags, filterStatus]);
 
   const toggleSelectAll = () => {
     if (selectedIds.size === filteredTags.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredTags.map(t => t.id)));
+      setSelectedIds(new Set(filteredTags.map((t) => t.id)));
     }
   };
 
@@ -198,7 +532,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
   };
 
   const downloadCSV = () => {
-    const data = filteredTags.map(t => ({
+    const data = filteredTags.map((t) => ({
       ID: t.id,
       ShortID: t.shortId,
       Passcode: t.passcode,
@@ -213,15 +547,18 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
   };
 
   return (
-    <div>
-      <div style={{ padding: "1rem 1.5rem", borderBottom: "1px solid var(--color-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <h3 style={{ fontWeight: 700 }}>Recent Tags</h3>
-          <select 
-            value={filterStatus} 
-            onChange={(e) => { setFilterStatus(e.target.value); setSelectedIds(new Set()); }}
-            className="form-input" 
-            style={{ width: "auto", padding: "0.25rem 2rem 0.25rem 0.75rem", fontSize: "0.875rem" }}
+    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <h3 className="font-heading font-bold text-zinc-900">Recent Tags</h3>
+          <select
+            value={filterStatus}
+            onChange={(e) => {
+              setFilterStatus(e.target.value);
+              setSelectedIds(new Set());
+            }}
+            className="h-9 rounded-[3px] border border-zinc-300 bg-white px-4 text-sm text-zinc-900 focus:border-brand-500 focus:outline-none"
+            aria-label="Filter by status"
           >
             <option value="ALL">All Statuses</option>
             <option value="PENDING_PRINT">Pending Print</option>
@@ -232,82 +569,101 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
         </div>
         <div className="flex gap-2">
           {selectedIds.size > 0 && (
-            <button 
-              onClick={() => handleBulkUpdate("ACTIVE")} 
+            <button
+              onClick={() => handleBulkUpdate("ACTIVE")}
               disabled={isUpdating}
-              className={buttonVariants({ variant: "default", size: "sm" })}
+              className="inline-flex h-9 items-center rounded-[3px] bg-brand-500 px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-70"
             >
               {isUpdating ? "Updating..." : `Mark ${selectedIds.size} as Active`}
             </button>
           )}
-          <button onClick={downloadCSV} className={buttonVariants({ variant: "outline", size: "sm", className: "gap-2" })}>
+          <button
+            onClick={downloadCSV}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-zinc-300 bg-white px-4 text-xs font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50"
+          >
             <Download size={14} /> Export to Excel
           </button>
         </div>
       </div>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th style={{ width: "40px" }}>
-              <input 
-                type="checkbox" 
-                checked={filteredTags.length > 0 && selectedIds.size === filteredTags.length}
-                onChange={toggleSelectAll}
-              />
-            </th>
-            <th>Short ID</th>
-            <th>Passcode</th>
-            <th>Status</th>
-            <th>Image</th>
-            <th>Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredTags.map((tag) => (
-            <tr 
-              key={tag.id} 
-              className={selectedIds.has(tag.id) ? "selected-row" : ""}
-              onClick={(e) => {
-                const target = e.target as HTMLElement;
-                if (target.tagName.toLowerCase() === "input" || target.tagName.toLowerCase() === "a") return;
-                router.push(`/superadmin/qr/${tag.shortId}`);
-              }}
-              style={{ cursor: "pointer" }}
-            >
-              <td>
-                <input 
-                  type="checkbox" 
-                  checked={selectedIds.has(tag.id)}
-                  onChange={() => toggleSelect(tag.id)}
-                />
-              </td>
-              <td style={{ fontFamily: "monospace", fontSize: "1rem", fontWeight: 700, letterSpacing: "0.1em" }}>{tag.shortId}</td>
-              <td style={{ fontFamily: "monospace", color: "var(--color-text-muted)" }}>{tag.passcode}</td>
-              <td>
-                <span className={`badge badge-${tag.status.toLowerCase()}`}>{tag.status}</span>
-              </td>
-              <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                {tag.s3Key ? (
-                  <a href={tag.s3Key} download={`${tag.shortId}.svg`} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", color: "var(--color-primary)" }}>Download QR</a>
-                ) : (
-                  "—"
-                )}
-              </td>
-              <td style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{formatDate(tag.createdAt)}</td>
-            </tr>
-          ))}
-          {filteredTags.length === 0 && (
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 border-b border-zinc-200">
             <tr>
-              <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)" }}>No tags found.</td>
+              <th className="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  className="accent-brand-500"
+                  checked={filteredTags.length > 0 && selectedIds.size === filteredTags.length}
+                  onChange={toggleSelectAll}
+                />
+              </th>
+              <th className="px-4 py-3 font-semibold">Short ID</th>
+              <th className="px-4 py-3 font-semibold">Passcode</th>
+              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3 font-semibold">Image</th>
+              <th className="px-4 py-3 font-semibold">Created</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {filteredTags.map((tag) => (
+              <tr
+                key={tag.id}
+                className={`cursor-pointer transition-colors hover:bg-zinc-50 ${selectedIds.has(tag.id) ? "bg-brand-50/50" : ""}`}
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.tagName.toLowerCase() === "input" || target.tagName.toLowerCase() === "a") return;
+                  router.push(`/superadmin/qr/${tag.shortId}`);
+                }}
+              >
+                <td className="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${tag.shortId}`}
+                    className="accent-brand-500"
+                    checked={selectedIds.has(tag.id)}
+                    onChange={() => toggleSelect(tag.id)}
+                  />
+                </td>
+                <td className="px-4 py-3 font-mono text-base font-bold tracking-widest text-zinc-900">{tag.shortId}</td>
+                <td className="px-4 py-3 font-mono text-zinc-500">{tag.passcode}</td>
+                <td className="px-4 py-3">
+                  <span className={`${pill} ${STATUS_CHIP[tag.status] ?? STATUS_CHIP.INACTIVE}`}>{tag.status}</span>
+                </td>
+                <td className="px-4 py-3 text-xs">
+                  {tag.s3Key ? (
+                    <a
+                      href={tag.s3Key}
+                      download={`${tag.shortId}.svg`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-brand-600 underline underline-offset-2"
+                    >
+                      Download QR
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-4 py-3 text-xs text-zinc-500">{formatDate(tag.createdAt)}</td>
+              </tr>
+            ))}
+            {filteredTags.length === 0 && (
+              <tr>
+                <td colSpan={6} className="py-10 text-center text-zinc-500">
+                  No tags found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-// ─── Scan Tab ─────────────────────────────────────────────────────────────────
+/* ───────────────────────── Scan Tab ───────────────────────── */
 
 function ScanTab() {
   const [shortId, setShortId] = useState("");
@@ -317,7 +673,7 @@ function ScanTab() {
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shortId || shortId.length !== 6) return;
-    
+
     startTransition(async () => {
       const res = await lookupQRAction(shortId.toUpperCase());
       setResult(res);
@@ -326,60 +682,62 @@ function ScanTab() {
   };
 
   return (
-    <div style={{ display: "flex", minHeight: 400 }}>
-      <div style={{ flex: 1, padding: "3rem", borderRight: "1px solid var(--color-border)", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <h2 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.5rem" }}>Scan to Reveal</h2>
-        <p style={{ color: "var(--color-text-muted)", marginBottom: "2rem" }}>
-          Warehouse workers: Scan or type the 6-character Short ID to view the passcode and status.
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm">
+        <h2 className="mb-1 font-heading text-xl font-extrabold text-zinc-900">Scan to Reveal</h2>
+        <p className="mb-6 text-sm text-zinc-500">
+          Warehouse workers: scan or type the 6-character Short ID to view the passcode and status.
         </p>
 
-        <form onSubmit={handleScan} style={{ display: "flex", gap: "1rem" }}>
-          <div style={{ position: "relative", flex: 1 }}>
-            <Search size={20} color="var(--color-text-subtle)" style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)" }} />
+        <form onSubmit={handleScan} className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input
               type="text"
               value={shortId}
               onChange={(e) => setShortId(e.target.value)}
               placeholder="Scan Short ID..."
               maxLength={6}
-              className="form-input"
               autoFocus
-              style={{ paddingLeft: "3rem", fontSize: "1.25rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em" }}
+              className="h-14 w-full rounded-[3px] border border-zinc-300 bg-white pl-12 pr-4 text-xl font-bold uppercase tracking-widest text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none"
             />
           </div>
-          <button type="submit" disabled={isPending || shortId.length !== 6} className={buttonVariants({ variant: "default", className: "px-8" })}>
+          <button
+            type="submit"
+            disabled={isPending || shortId.length !== 6}
+            className="h-14 rounded-[3px] bg-brand-500 px-8 text-sm font-bold text-white shadow-sm hover:bg-brand-600 disabled:opacity-60"
+          >
             Lookup
           </button>
         </form>
 
         {result?.error && (
-          <div style={{ marginTop: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem", padding: "1rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontWeight: 600 }}>
+          <p className="mt-5 flex items-center gap-2 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 border border-rose-200" role="alert">
             <AlertCircle size={18} /> {result.error}
-          </div>
+          </p>
         )}
-      </div>
+      </section>
 
-      <div style={{ flex: 1, backgroundColor: "var(--color-bg)", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
+      <section className="flex min-h-[300px] items-center justify-center rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm">
         {result?.success && result.qr ? (
-          <div style={{ textAlign: "center", animation: "slideIn 0.3s ease" }}>
-            <div style={{ fontSize: "0.875rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-text-muted)", fontWeight: 700, marginBottom: "0.5rem" }}>
+          <div className="text-center">
+            <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
               Passcode for {result.qr.shortId}
             </div>
-            <div className="mono" style={{ fontSize: "4rem", fontWeight: 900, color: "var(--color-text)", letterSpacing: "0.1em", lineHeight: 1, marginBottom: "1.5rem" }}>
+            <div className="mb-6 break-all font-mono text-5xl font-black tracking-widest text-zinc-900 sm:text-6xl">
               {result.qr.passcode}
             </div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.5rem 1rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)" }}>
-              <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Status:</span>
-              <span className={`badge badge-${result.qr.status.toLowerCase()}`}>{result.qr.status}</span>
-            </div>
+            <span className={`${pill} ${STATUS_CHIP[result.qr.status] ?? STATUS_CHIP.INACTIVE}`}>
+              Status: {result.qr.status}
+            </span>
           </div>
         ) : (
-          <div style={{ textAlign: "center", color: "var(--color-text-subtle)", opacity: 0.5 }}>
-            <PackageSearch size={64} style={{ margin: "0 auto 1rem" }} />
-            <p style={{ fontWeight: 500 }}>Awaiting scan...</p>
+          <div className="text-center text-zinc-400">
+            <PackageSearch size={64} className="mx-auto mb-4 text-zinc-300" />
+            <p className="font-medium">Awaiting scan...</p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

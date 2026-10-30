@@ -24,6 +24,9 @@ interface EditPetFormProps {
     nineInOneDate?: string;
     sterilised: boolean;
     sterilisationDate?: string;
+    allergies?: string;
+    treatments?: string;
+    notes?: string;
   };
 }
 
@@ -70,7 +73,7 @@ export function EditPetForm({ petId, initialData }: EditPetFormProps) {
             <h2 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "1.5rem", borderBottom: "1px solid var(--color-border)", paddingBottom: "0.5rem" }}>
               Basic Information
             </h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+            <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
               <div className="form-group" style={{ gridColumn: "span 2" }}>
                 <label htmlFor="name" className="form-label">Pet Name *</label>
                 <input type="text" id="name" name="name" className="form-input" required defaultValue={initialData.name} />
@@ -193,6 +196,21 @@ export function EditPetForm({ petId, initialData }: EditPetFormProps) {
                     <input type="date" name="sterilisationDate" className="form-input" style={{ maxWidth: 200 }} defaultValue={initialData.sterilisationDate} />
                   </div>
                 )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="pet-allergies" className="form-label">Known Allergies</label>
+                <input id="pet-allergies" type="text" name="allergies" defaultValue={initialData.allergies} placeholder="e.g. Pollen, Chicken, Dust mites" className="form-input" />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="pet-treatments" className="form-label">Ongoing Treatments / Medications</label>
+                <input id="pet-treatments" type="text" name="treatments" defaultValue={initialData.treatments} placeholder="e.g. Daily insulin, Monthly flea medication" className="form-input" />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="pet-notes" className="form-label">Medical &amp; Behaviour Notes</label>
+                <textarea id="pet-notes" name="notes" rows={3} defaultValue={initialData.notes} placeholder="e.g. Friendly with kids, shy around loud noises, needs medication daily." className="form-input" style={{ height: "auto", padding: "0.75rem" }} />
               </div>
 
             </div>

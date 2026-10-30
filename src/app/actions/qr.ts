@@ -24,8 +24,8 @@ export async function validateQRAction(
 ): Promise<QRLinkResult> {
   const session = await requireSession();
 
-  const shortId = formData.get("shortId") as string;
-  const passcode = formData.get("passcode") as string;
+  const shortId = ((formData.get("shortId") as string) || "").trim().toUpperCase();
+  const passcode = ((formData.get("passcode") as string) || "").trim();
 
   const parsed = LinkQRSchema.safeParse({ shortId, passcode });
   if (!parsed.success) {
@@ -92,5 +92,8 @@ export async function assignQRToPetAction(qrId: string, petId: string): Promise<
   await logActivity("LINK_QR", { petId, qrId, shortId: qrCode.shortId });
 
   revalidatePath(`/pets/${petId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/pets");
+  revalidatePath("/link-qr");
   return { success: true };
 }

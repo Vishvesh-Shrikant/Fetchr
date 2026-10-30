@@ -14,7 +14,7 @@ export default async function LinkQRPage({ searchParams }: { searchParams: Promi
 
   if (session.userType === "ORGANISATION_USER") {
     // NGOs do not link QRs manually, they are generated automatically
-    redirect("/dashboard/pets");
+    redirect("/pets");
   }
 
   const { tag } = await searchParams;

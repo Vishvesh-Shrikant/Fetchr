@@ -2,8 +2,26 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Lato", system-ui, sans-serif;
-  --font-heading: "Roboto", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  /* V2 brand (Amber-Saffron) */
+  --color-brand-50: #fff5f0;
+  --color-brand-100: #ffe6da;
+  --color-brand-200: #ffcab3;
+  --color-brand-300: #ffa580;
+  --color-brand-400: #ff8453;
+  --color-brand-500: #ff6b35;
+  --color-brand-600: #ee4f17;
+  --color-brand-700: #c53c10;
+  --color-brand-800: #9c3113;
+  --color-brand-900: #7e2a10;
+
+  /* V2 surfaces */
+  --color-cream: #faf7f2;
+  --color-ink: #0f1115;
+  --color-surface-dark: #181615;
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04);
   --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.08);
   --shadow-modal: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
@@ -113,7 +131,7 @@ h1, h2, h3, h4, h5, h6 {
   transition: all 0.15s ease;
   white-space: nowrap;
   text-decoration: none;
-  border-radius: 9999px;
+  border-radius: 3px;
 }
 
 .btn:disabled {
@@ -381,26 +399,61 @@ h1, h2, h3, h4, h5, h6 {
   background-color: var(--color-bg);
 }
 
-/* ─── Responsive: mobile sidebar ────────────────────────────────────────────── */
+/* ─── Responsive: mobile sidebar & layouts ────────────────────────────────── */
 @media (max-width: 768px) {
+  .dashboard-layout {
+    flex-direction: column !important;
+  }
+
+  .mobile-header {
+    display: flex !important;
+    width: 100% !important;
+  }
+
   .sidebar {
+    width: 280px !important;
+    max-width: 85vw !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    height: 100vh !important;
+    z-index: 50 !important;
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
   }
 
   .sidebar.open {
-    transform: translateX(0);
+    transform: translateX(0) !important;
   }
 
   .dashboard-main {
-    margin-left: 0;
+    margin-left: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
   }
 
   .sidebar-overlay {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 39;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+    z-index: 45;
+    animation: fadeIn 0.2s ease forwards;
+  }
+
+  .pet-detail-grid {
+    grid-template-columns: 1fr !important;
+    padding: 1rem !important;
+    gap: 1.25rem !important;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .page-header {
+    padding: 1rem !important;
   }
 }
 

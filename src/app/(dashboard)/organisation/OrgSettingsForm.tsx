@@ -67,7 +67,7 @@ export function OrgSettingsForm({ initialData }: OrgSettingsFormProps) {
         <input type="text" id="address" name="address" className="form-input" placeholder="123 Main St" defaultValue={initialData.address} />
       </div>
       
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+      <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
         <div className="form-group">
           <label htmlFor="city" className="form-label">City</label>
           <input type="text" id="city" name="city" className="form-input" placeholder="Bangalore" defaultValue={initialData.city} />

@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get("fetchr_token")?.value;
 
   // ── Admin routes ────────────────────────────────────────────────────────
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/superadmin") || pathname.startsWith("/admin")) {
     if (!token) {
       return NextResponse.redirect(new URL("/auth/login", request.url));
     }
@@ -28,20 +28,25 @@ export async function proxy(request: NextRequest) {
     if (!payload || (payload as { role?: string }).role !== "SUPER_ADMIN") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
+    // Canonicalize /admin to /superadmin
+    if (pathname.startsWith("/admin")) {
+      return NextResponse.redirect(new URL("/superadmin", request.url));
+    }
     return NextResponse.next();
   }
 
   // ── Dashboard routes ─────────────────────────────────────────────────────
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/pets") || pathname.startsWith("/link-qr") || pathname.startsWith("/organisation")) {
+    const fullTarget = pathname + (request.nextUrl.search || "");
     if (!token) {
       const loginUrl = new URL("/auth/login", request.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
+      loginUrl.searchParams.set("callbackUrl", fullTarget);
       return NextResponse.redirect(loginUrl);
     }
     const payload = await getPayload(token);
     if (!payload) {
       const loginUrl = new URL("/auth/login", request.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
+      loginUrl.searchParams.set("callbackUrl", fullTarget);
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next();
@@ -54,7 +59,7 @@ export async function proxy(request: NextRequest) {
       if (payload) {
         const role = (payload as { role?: string }).role;
         return NextResponse.redirect(
-          new URL(role === "SUPER_ADMIN" ? "/admin/dashboard" : "/dashboard", request.url)
+          new URL(role === "SUPER_ADMIN" ? "/superadmin" : "/dashboard", request.url)
         );
       }
     }
@@ -66,6 +71,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/superadmin/:path*",
     "/admin/:path*",
     "/dashboard/:path*",
     "/pets/:path*",

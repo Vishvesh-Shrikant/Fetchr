@@ -20,6 +20,12 @@ const AnimalTypes = ["DOG", "CAT", "OTHER"] as const;
 const Genders = ["MALE", "FEMALE", "UNKNOWN"] as const;
 const PetStatuses = ["ACTIVE", "LOST", "ADOPTED", "TRANSFERRED", "INACTIVE", "DECEASED"] as const;
 
+function parseDate(str?: string | null): Date | null {
+  if (!str || !str.trim()) return null;
+  const d = new Date(str.trim());
+  return isNaN(d.getTime()) ? null : d;
+}
+
 const PetSchema = z.object({
   name: z.string().min(1).trim(),
   animalType: z.enum(AnimalTypes).default("DOG"),
@@ -33,6 +39,9 @@ const PetSchema = z.object({
   nineInOneDate: z.string().optional(),
   sterilised: z.boolean().optional(),
   sterilisationDate: z.string().optional(),
+  allergies: z.string().optional(),
+  treatments: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 // ─── Create Pet ───────────────────────────────────────────────────────────────
@@ -55,6 +64,9 @@ export async function createPetAction(
     nineInOneDate: (formData.get("nineInOneDate") as string) || undefined,
     sterilised: formData.get("sterilised") === "on",
     sterilisationDate: (formData.get("sterilisationDate") as string) || undefined,
+    allergies: (formData.get("allergies") as string) || undefined,
+    treatments: (formData.get("treatments") as string) || undefined,
+    notes: (formData.get("notes") as string) || undefined,
   };
 
   const parsed = PetSchema.safeParse(raw);
@@ -97,11 +109,14 @@ export async function createPetAction(
         id: medId,
         petId,
         rabiesVaccinated: d.rabiesVaccinated ?? false,
-        rabiesVaccinationDate: d.rabiesVaccinationDate ? new Date(d.rabiesVaccinationDate) : null,
+        rabiesVaccinationDate: parseDate(d.rabiesVaccinationDate),
         nineInOneVaccinated: d.nineInOneVaccinated ?? false,
-        nineInOneDate: d.nineInOneDate ? new Date(d.nineInOneDate) : null,
+        nineInOneDate: parseDate(d.nineInOneDate),
         sterilised: d.sterilised ?? false,
-        sterilisationDate: d.sterilisationDate ? new Date(d.sterilisationDate) : null,
+        sterilisationDate: parseDate(d.sterilisationDate),
+        allergies: d.allergies?.trim() || null,
+        treatments: d.treatments?.trim() || null,
+        notes: d.notes?.trim() || null,
       }
     });
   });
@@ -138,7 +153,9 @@ export async function updatePetAction(
 
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
-  if (pet.ownerId !== session.userId && pet.organisationId !== session.organisationId) {
+  const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
+  const isOrgMember = pet.ownerId === null && pet.organisationId !== null && pet.organisationId === session.organisationId;
+  if (!isOwner && !isOrgMember) {
     return { success: false, error: "You don't have permission to edit this pet." };
   }
 
@@ -155,6 +172,9 @@ export async function updatePetAction(
     nineInOneDate: (formData.get("nineInOneDate") as string) || undefined,
     sterilised: formData.get("sterilised") === "on",
     sterilisationDate: (formData.get("sterilisationDate") as string) || undefined,
+    allergies: (formData.get("allergies") as string) || undefined,
+    treatments: (formData.get("treatments") as string) || undefined,
+    notes: (formData.get("notes") as string) || undefined,
   };
 
   const parsed = PetSchema.safeParse(raw);
@@ -191,11 +211,14 @@ export async function updatePetAction(
 
     const medData = {
       rabiesVaccinated: d.rabiesVaccinated ?? false,
-      rabiesVaccinationDate: d.rabiesVaccinationDate ? new Date(d.rabiesVaccinationDate) : null,
+      rabiesVaccinationDate: parseDate(d.rabiesVaccinationDate),
       nineInOneVaccinated: d.nineInOneVaccinated ?? false,
-      nineInOneDate: d.nineInOneDate ? new Date(d.nineInOneDate) : null,
+      nineInOneDate: parseDate(d.nineInOneDate),
       sterilised: d.sterilised ?? false,
-      sterilisationDate: d.sterilisationDate ? new Date(d.sterilisationDate) : null,
+      sterilisationDate: parseDate(d.sterilisationDate),
+      allergies: d.allergies?.trim() || null,
+      treatments: d.treatments?.trim() || null,
+      notes: d.notes?.trim() || null,
     };
 
     if (medRecord) {
@@ -229,7 +252,7 @@ export async function toggleLostStatusAction(petId: string): Promise<PetActionRe
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
   const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
-  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  const isOrgMember = pet.ownerId === null && pet.organisationId !== null && pet.organisationId === session.organisationId;
   if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
@@ -257,7 +280,7 @@ export async function deactivatePetAction(petId: string): Promise<PetActionResul
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
   const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
-  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  const isOrgMember = pet.ownerId === null && pet.organisationId !== null && pet.organisationId === session.organisationId;
   if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
@@ -282,7 +305,7 @@ export async function deletePetAction(petId: string): Promise<PetActionResult> {
   const pet = await db.pet.findUnique({ where: { id: petId } });
   if (!pet) return { success: false, error: "Pet not found." };
   const isOwner = pet.ownerId !== null && pet.ownerId === session.userId;
-  const isOrgMember = pet.organisationId !== null && pet.organisationId === session.organisationId;
+  const isOrgMember = pet.ownerId === null && pet.organisationId !== null && pet.organisationId === session.organisationId;
   if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }

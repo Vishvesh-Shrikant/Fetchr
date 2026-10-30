@@ -53,14 +53,21 @@ export async function GET(request: Request) {
     for await (const chunk of s3Response.Body as AsyncIterable<Uint8Array>) {
       chunks.push(chunk);
     }
-    const svgBuffer = Buffer.concat(chunks);
+    let svgString = Buffer.concat(chunks).toString("utf-8");
 
-    // Convert SVG → high-res PNG
+    // Ensure the SVG canvas has a complete solid white background
+    if (!svgString.includes('<rect width="100%" height="100%" fill="#ffffff"/>')) {
+      svgString = svgString.replace(/(<svg[^>]*>)/i, '$1<rect width="100%" height="100%" fill="#ffffff"/>');
+    }
+
+    // Convert SVG → high-res PNG with solid white background
     // The QRCode SVG is tiny (viewBox ~37×43 units). Without density, sharp
     // renders at 72 DPI making the shortId text invisible. 300 DPI gives ~4×
     // the linear resolution, then we resize to a clean 1200×1200 print-ready image.
-    const pngBuffer = await sharp(svgBuffer, { density: 300 })
-      .resize(1200, 1200, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 1 } })
+    // Flatten ensures any transparent background renders as crisp white.
+    const pngBuffer = await sharp(Buffer.from(svgString), { density: 300 })
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .resize(1200, 1200, { fit: "contain", background: { r: 255, g: 255, b: 255 } })
       .png({ compressionLevel: 6 })
       .toBuffer();
 

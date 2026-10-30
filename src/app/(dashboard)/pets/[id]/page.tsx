@@ -164,6 +164,24 @@ export default async function PetDetailPage({ params }: Props) {
                 {medBool(medicalRecord.rabiesVaccinated, "Rabies Vaccination", medicalRecord.rabiesVaccinationDate)}
                 {medBool(medicalRecord.nineInOneVaccinated, "9-in-1 Vaccination", medicalRecord.nineInOneDate)}
                 {medBool(medicalRecord.sterilised, "Sterilised", medicalRecord.sterilisationDate)}
+                {medicalRecord.allergies && (
+                  <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
+                    <span style={{ flex: "0 0 140px", fontSize: "0.875rem", color: "var(--color-text-muted)", fontWeight: 500 }}>Allergies</span>
+                    <span style={{ fontSize: "0.9375rem", color: "#dc2626", fontWeight: 600 }}>{medicalRecord.allergies}</span>
+                  </div>
+                )}
+                {medicalRecord.treatments && (
+                  <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
+                    <span style={{ flex: "0 0 140px", fontSize: "0.875rem", color: "var(--color-text-muted)", fontWeight: 500 }}>Treatments</span>
+                    <span style={{ fontSize: "0.9375rem" }}>{medicalRecord.treatments}</span>
+                  </div>
+                )}
+                {medicalRecord.notes && (
+                  <div style={{ display: "flex", gap: "0.5rem", padding: "0.75rem 0" }}>
+                    <span style={{ flex: "0 0 140px", fontSize: "0.875rem", color: "var(--color-text-muted)", fontWeight: 500 }}>Medical Notes</span>
+                    <span style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)" }}>{medicalRecord.notes}</span>
+                  </div>
+                )}
               </div>
             ) : (
               <p style={{ color: "var(--color-text-muted)", fontSize: "0.9375rem" }}>No medical records.</p>

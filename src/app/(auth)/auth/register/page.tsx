@@ -1,16 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { registerPetParentAction, registerOrgAction, type ActionResult } from "@/app/actions/auth";
 import { UserRound, Building2, AlertCircle, Eye, EyeOff, UserPlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
 type Tab = "pet_parent" | "organisation";
 
-export default function RegisterPage() {
+function RegisterInner() {
   const [activeTab, setActiveTab] = useState<Tab>("pet_parent");
   const [showPassword, setShowPassword] = useState(false);
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl");
 
   const [petParentState, petParentAction, petParentPending] = useActionState<ActionResult | null, FormData>(
     registerPetParentAction,
@@ -108,6 +111,7 @@ export default function RegisterPage() {
       {/* ── Pet Parent Form ──────────────────────────────────────────────── */}
       {activeTab === "pet_parent" && (
         <form action={petParentAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
           <div className="form-group">
             <label htmlFor="pp-name" className="form-label">Full Name</label>
             <input id="pp-name" name="name" type="text" required placeholder="Jane Doe" className="form-input" />
@@ -157,6 +161,7 @@ export default function RegisterPage() {
       {/* ── Organisation Form ────────────────────────────────────────────── */}
       {activeTab === "organisation" && (
         <form action={orgAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", padding: "0.75rem", backgroundColor: "var(--color-bg)", border: "1px solid var(--color-border)" }}>
             Your organisation will be reviewed and verified by our team before full access is granted.
           </p>
@@ -210,7 +215,7 @@ export default function RegisterPage() {
                 <label htmlFor="orgEmail" className="form-label">Organisation Email</label>
                 <input id="orgEmail" name="orgEmail" type="email" required placeholder="contact@ngo.org" className="form-input" />
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                 <div className="form-group">
                   <label htmlFor="orgCity" className="form-label">City</label>
                   <input id="orgCity" name="orgCity" type="text" placeholder="Mumbai" className="form-input" />
@@ -236,10 +241,21 @@ export default function RegisterPage() {
 
       <p className="text-center mt-6 text-sm text-gray-500">
         Already have an account?{" "}
-        <Link href="/auth/login" className="text-[#fb5e29] font-semibold hover:underline">
+        <Link
+          href={callbackUrl ? `/auth/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/auth/login"}
+          className="text-[#fb5e29] font-semibold hover:underline"
+        >
           Sign in
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterInner />
+    </Suspense>
   );
 }

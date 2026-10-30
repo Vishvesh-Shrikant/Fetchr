@@ -16,6 +16,7 @@ function LoginFormInner() {
   const [showPassword, setShowPassword] = useState(false);
   const searchParams = useSearchParams();
   const justRegistered = searchParams.get("registered") === "true";
+  const callbackUrl = searchParams.get("callbackUrl");
 
   return (
     <div className="animate-fade-in">
@@ -98,6 +99,7 @@ function LoginFormInner() {
       )}
 
       <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
         <div className="form-group">
           <label htmlFor="login-email" className="form-label">Email Address</label>
           <input
@@ -164,7 +166,10 @@ function LoginFormInner() {
 
       <p className="text-center mt-6 text-sm text-gray-500">
         Don&apos;t have an account?{" "}
-        <Link href="/auth/register" className="text-[#fb5e29] font-semibold hover:underline">
+        <Link
+          href={callbackUrl ? `/auth/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/auth/register"}
+          className="text-[#fb5e29] font-semibold hover:underline"
+        >
           Create one free
         </Link>
       </p>

@@ -44,11 +44,13 @@ export async function bulkImportPets(formData: FormData) {
       // Map row keys to our schema. Ensure you handle missing fields
       const gender = String(row.Gender || "UNKNOWN").toUpperCase();
       const validGenders = ["MALE", "FEMALE", "UNKNOWN"];
+      const rawType = String(row.AnimalType || row.Type || "DOG").toUpperCase();
+      const validTypes = ["DOG", "CAT", "OTHER"];
 
       return {
         id: nanoid(),
         name: String(row.Name || "Unknown Pet"),
-        animalType: "DOG" as any,
+        animalType: validTypes.includes(rawType) ? (rawType as any) : "DOG",
         gender: validGenders.includes(gender) ? (gender as any) : "UNKNOWN",
         approxAge: row.Age ? String(row.Age) : null,
         usualArea: row.Area ? String(row.Area) : null,
@@ -67,11 +69,16 @@ export async function bulkImportPets(formData: FormData) {
       const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
       let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
       
+      let svgWidth = 37;
+      let svgHeight = 37;
       svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
-        const newH = parseInt(h) + 6;
+        svgWidth = parseInt(w);
+        svgHeight = parseInt(h);
+        const newH = svgHeight + 8;
         return `viewBox="0 0 ${w} ${newH}"`;
       });
-      svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="4" fill="black">${shortId}</text></svg>`);
+      svg = svg.replace(/(<svg[^>]*>)/i, `$1<rect width="100%" height="100%" fill="#ffffff"/>`);
+      svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="monospace, sans-serif" font-size="4.5" font-weight="bold" fill="#000000">${shortId}</text></svg>`);
       
       const s3Key = `qrcodes/${shortId}.svg`;
       const buffer = Buffer.from(svg);

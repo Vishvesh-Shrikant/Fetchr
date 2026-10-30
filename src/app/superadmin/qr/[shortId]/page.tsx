@@ -63,7 +63,7 @@ export default async function QRDetailsPage({ params }: { params: Promise<{ shor
             </div>
             <div className="flex justify-between pb-2">
               <span className="text-gray-500 font-medium">QR Link</span>
-              <a href={`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/tag/${qr.shortId}`} target="_blank" rel="noreferrer" className="text-[#fb5e29] hover:underline font-semibold">
+              <a href={`/tag/${qr.shortId}`} target="_blank" rel="noreferrer" className="text-[#fb5e29] hover:underline font-semibold">
                 Visit Tag URL
               </a>
             </div>

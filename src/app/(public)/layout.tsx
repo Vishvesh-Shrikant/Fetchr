@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 function Footer() {
   return (
-    <footer className="border-t bg-gray-50 p-8">
-      <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row items-center md:justify-between gap-6">
-        <div className="flex items-center">
+    <footer className="border-t border-zinc-200 bg-white px-4 py-8 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row items-center md:justify-between gap-6">
+        <Link href="/" className="flex items-center" aria-label="Fetchr home">
           <Image
             src="/images/Fetchr-Orange.png"
             alt="Fetchr Logo"
@@ -21,7 +21,7 @@ function Footer() {
             height={24}
             className="w-auto h-6 object-contain"
           />
-        </div>
+        </Link>
         
         <div className="flex flex-col md:flex-row items-center gap-6 text-sm text-gray-500">
           <Link href="/privacy" className="hover:text-gray-900 transition-colors font-medium">Privacy Policy</Link>
@@ -39,9 +39,9 @@ function Footer() {
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div className="flex min-h-screen flex-col bg-white font-sans text-zinc-900">
       <PublicNavbar />
-      <main style={{ flex: 1 }}>{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer />
     </div>
   );

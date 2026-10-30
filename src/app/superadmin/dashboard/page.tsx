@@ -18,14 +18,14 @@ export default async function AdminDashboardPage() {
 
   return (
     <>
-      <div className="page-header" style={{ backgroundColor: "#1e293b", color: "#f8fafc", borderBottom: "none" }}>
+      <div className="page-header" style={{ backgroundColor: "#ffffff", color: "var(--color-text)", borderBottom: "1px solid var(--color-border)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <div style={{ padding: "0.5rem", backgroundColor: "rgba(239, 68, 68, 0.2)" }}>
-            <ShieldAlert size={28} color="#fca5a5" />
+          <div style={{ padding: "0.5rem", backgroundColor: "rgba(239, 68, 68, 0.1)", borderRadius: 6 }}>
+            <ShieldAlert size={28} color="#ef4444" />
           </div>
           <div>
             <h1 style={{ fontSize: "1.75rem", fontWeight: 900 }}>Super Admin Overview</h1>
-            <p style={{ fontSize: "0.9375rem", color: "#94a3b8" }}>
+            <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)" }}>
               System-wide metrics and recent activity.
             </p>
           </div>
@@ -34,7 +34,7 @@ export default async function AdminDashboardPage() {
 
       <div style={{ padding: "2rem" }}>
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "3rem" }}>
+        <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem", marginBottom: "3rem" }}>
           <div className="stat-block" style={{ borderLeftColor: "#3b82f6" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem", color: "#3b82f6" }}>
               <Users size={32} />
@@ -52,11 +52,11 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
+        <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
           {/* Recent Users */}
           <div>
             <h2 style={{ fontSize: "1.25rem", fontWeight: 800, marginBottom: "1rem" }}>Recent Users</h2>
-            <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)" }}>
+            <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", overflowX: "auto" }}>
               <table className="data-table">
                 <thead>
                   <tr>

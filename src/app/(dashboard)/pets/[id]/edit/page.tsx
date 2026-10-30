@@ -19,8 +19,9 @@ export default async function EditPetPage({ params }: Props) {
 
   if (!pet) notFound();
 
-  // Check permissions
-  if (pet.ownerId !== session.userId && pet.organisationId !== session.organisationId) {
+  // Check permissions: only the owner, or NGO staff if the pet has not yet been adopted
+  const canEdit = (pet.ownerId !== null && pet.ownerId === session.userId) || (pet.ownerId === null && pet.organisationId === session.organisationId);
+  if (!canEdit) {
     redirect("/pets");
   }
 
@@ -47,6 +48,9 @@ export default async function EditPetPage({ params }: Props) {
     nineInOneDate: toDateString(medicalRecord?.nineInOneDate),
     sterilised: medicalRecord?.sterilised || false,
     sterilisationDate: toDateString(medicalRecord?.sterilisationDate),
+    allergies: medicalRecord?.allergies || "",
+    treatments: medicalRecord?.treatments || "",
+    notes: medicalRecord?.notes || "",
   };
 
   return <EditPetForm petId={id} initialData={initialData} />;

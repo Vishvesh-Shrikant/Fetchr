@@ -36,7 +36,12 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
   const handleDelete = () => {
     startTransition(async () => {
       const res = await deletePetAction(petId);
-      if (!res.success) setError(res.error || "Failed");
+      if (!res.success) {
+        setError(res.error || "Failed");
+      } else {
+        setShowDeleteModal(false);
+        router.push("/pets");
+      }
     });
   };
 

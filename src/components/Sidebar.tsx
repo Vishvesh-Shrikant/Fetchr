@@ -3,11 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import {
   PawPrint,
   LayoutDashboard,
-  List,
   QrCode,
   Building2,
   LogOut,
@@ -61,6 +60,25 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
     return null;
   }, null);
 
+  const closeSidebar = () => setMobileOpen(false);
+
+  // Close on Escape or route change; lock body scroll when mobile menu is open
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeSidebar();
+    };
+    if (mobileOpen) {
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleKeyDown);
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
   const initials = userName
     .split(" ")
     .map((n: string) => n[0])
@@ -73,14 +91,19 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
       {/* Logo */}
       <div
         style={{
-          padding: "1.5rem 1.25rem",
+          padding: "1.25rem 1.25rem",
           borderBottom: "1px solid var(--sidebar-border)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
         }}
       >
-        <Link href="/dashboard" style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}>
+        <Link
+          href={isAdmin ? "/superadmin" : "/dashboard"}
+          onClick={closeSidebar}
+          onTouchEnd={closeSidebar}
+          style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}
+        >
           <Image
             src="/images/Fetchr-White.png"
             alt="Fetchr Logo"
@@ -92,18 +115,19 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
         </Link>
         <button
           className="btn-ghost btn-icon"
-          onClick={() => setMobileOpen(false)}
+          onClick={closeSidebar}
+          onTouchEnd={closeSidebar}
           style={{ color: "var(--sidebar-text)", display: "none" }}
           aria-label="Close sidebar"
           id="sidebar-close"
         >
-          <X size={18} />
+          <X size={20} />
         </button>
       </div>
 
       {/* Navigation */}
-      <nav style={{ flex: 1, padding: "1rem 0" }}>
-        <div style={{ padding: "0 0.75rem 0.5rem", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#475569" }}>
+      <nav style={{ flex: 1, padding: "1rem 0", overflowY: "auto" }}>
+        <div style={{ padding: "0 0.75rem 0.5rem", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#64748b" }}>
           Navigation
         </div>
         {navItems.map((item) => {
@@ -115,7 +139,8 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
               key={item.href}
               href={item.href}
               className={`sidebar-link ${isActive ? "active" : ""}`}
-              onClick={() => setMobileOpen(false)}
+              onClick={closeSidebar}
+              onTouchEnd={closeSidebar}
             >
               {item.icon}
               <span>{item.label}</span>
@@ -126,13 +151,14 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
 
         {isOrg && (
           <>
-            <div style={{ padding: "1rem 0.75rem 0.5rem", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#475569", marginTop: "0.5rem" }}>
+            <div style={{ padding: "1rem 0.75rem 0.5rem", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#64748b", marginTop: "0.5rem" }}>
               Tools
             </div>
             <Link
               href="/pets/import"
               className={`sidebar-link ${pathname === "/pets/import" ? "active" : ""}`}
-              onClick={() => setMobileOpen(false)}
+              onClick={closeSidebar}
+              onTouchEnd={closeSidebar}
             >
               <FileSpreadsheet size={18} />
               <span>Import Excel</span>
@@ -167,7 +193,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
             id="sidebar-logout"
             type="submit"
             title="Log out"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#475569", padding: "0.25rem", display: "flex", transition: "color 0.15s" }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", padding: "0.25rem", display: "flex", transition: "color 0.15s" }}
           >
             <LogOut size={16} />
           </button>
@@ -178,13 +204,9 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="sidebar" style={{ display: "flex", flexDirection: "column" }}>
-        <SidebarContent />
-      </aside>
-
-      {/* Mobile header */}
+      {/* Mobile header bar with menu toggle button */}
       <div
+        className="mobile-header"
         style={{
           display: "none",
           position: "sticky",
@@ -196,39 +218,57 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           height: 56,
           alignItems: "center",
           justifyContent: "space-between",
+          width: "100%",
         }}
-        className="mobile-header"
       >
-        <Link href="/dashboard" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+        <Link
+          href={isAdmin ? "/superadmin" : "/dashboard"}
+          onClick={closeSidebar}
+          onTouchEnd={closeSidebar}
+          style={{ display: "flex", alignItems: "center", textDecoration: "none" }}
+        >
           <Image
-            src="/images/Fetchr-Orange.png"
+            src="/images/Fetchr-White.png"
             alt="Fetchr Logo"
-            width={160}
-            height={40}
-            style={{ width: "auto", height: "40px", objectFit: "contain" }}
+            width={140}
+            height={36}
+            style={{ width: "auto", height: "36px", objectFit: "contain" }}
             priority
           />
         </Link>
         <button
           id="sidebar-open"
           className="btn-ghost btn-icon"
-          onClick={() => setMobileOpen(true)}
-          style={{ color: "#94a3b8" }}
-          aria-label="Open sidebar"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          onTouchEnd={(e) => {
+            e.preventDefault();
+            setMobileOpen((prev) => !prev);
+          }}
+          style={{ color: "#ffffff", padding: "0.5rem" }}
+          aria-label={mobileOpen ? "Close sidebar menu" : "Open sidebar menu"}
+          aria-expanded={mobileOpen}
         >
-          <Menu size={20} />
+          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
 
-      {/* Mobile overlay + drawer */}
+      {/* Touch-dismissible overlay backdrop */}
       {mobileOpen && (
-        <>
-          <div className="sidebar-overlay" onClick={() => setMobileOpen(false)} />
-          <aside className="sidebar open" style={{ display: "flex", flexDirection: "column" }}>
-            <SidebarContent />
-          </aside>
-        </>
+        <div
+          className="sidebar-overlay"
+          onClick={closeSidebar}
+          onTouchStart={closeSidebar}
+          aria-hidden="true"
+        />
       )}
+
+      {/* Main sidebar (fixed desktop sidebar, sliding drawer on mobile) */}
+      <aside
+        className={`sidebar ${mobileOpen ? "open" : ""}`}
+        style={{ display: "flex", flexDirection: "column" }}
+      >
+        <SidebarContent />
+      </aside>
 
       <style>{`
         @media (max-width: 768px) {

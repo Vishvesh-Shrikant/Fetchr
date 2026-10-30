@@ -1,25 +1,80 @@
 import { db } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
-import { 
-  AlertTriangle, 
-  MapPin, 
-  Syringe, 
-  HeartPulse, 
-  UserCircle, 
+import {
+  AlertTriangle,
+  Syringe,
+  HeartPulse,
+  UserCircle,
   PawPrint,
-  Info,
-  MessageCircle,
+  MapPin,
   FlaskConical,
   FileText,
   Calendar,
+  Smile,
+  Pill,
+  ShieldCheck,
+  Scissors,
+  Building2,
+  Siren,
+  EyeOff,
+  type LucideIcon,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
-import { ReportFoundForm } from "./ReportFoundForm";
+import { ScanActions } from "./ScanActions";
+
+type ChipTone = "good" | "warn" | "danger" | "info";
+
+interface Chip {
+  label: string;
+  tone: ChipTone;
+  icon: LucideIcon;
+}
+
+const CHIP_TONE: Record<ChipTone, string> = {
+  good: "bg-emerald-100 text-emerald-800 ring-emerald-300",
+  warn: "bg-amber-100 text-amber-900 ring-amber-300",
+  danger: "bg-rose-100 text-rose-800 ring-rose-300",
+  info: "bg-sky-100 text-sky-800 ring-sky-300",
+};
+
+/**
+ * Builds the "critical medical" chips. The schema has no structured temperament / ongoing-medication
+ * fields, so behaviour + medication chips are inferred from the free-text notes, treatments and allergies.
+ */
+function buildChips(med: {
+  rabiesVaccinated: boolean;
+  sterilised: boolean;
+  allergies: string | null;
+  treatments: string | null;
+  notes: string | null;
+} | null): Chip[] {
+  const chips: Chip[] = [];
+  if (!med) return chips;
+
+  const text = [med.notes, med.treatments, med.allergies].filter(Boolean).join(" ").toLowerCase();
+
+  if (/\b(needs?|requires?|on|daily|ongoing)\b[^.]{0,20}\b(meds?|medication|medicine|insulin|tablets?)\b|\bmeds?\b|\bmedication\b|\binsulin\b/.test(text)) {
+    chips.push({ label: "Needs Meds", tone: "danger", icon: Pill });
+  }
+  if (med.allergies && med.allergies.trim()) {
+    chips.push({ label: "Has Allergies", tone: "danger", icon: FlaskConical });
+  }
+  if (/\b(bites?|aggressive|snaps?)\b/.test(text)) {
+    chips.push({ label: "Handle With Care", tone: "warn", icon: AlertTriangle });
+  } else if (/\b(shy|nervous|scared|timid)\b/.test(text)) {
+    chips.push({ label: "Shy", tone: "info", icon: Smile });
+  } else if (/\b(friendly|gentle|calm|sweet|loving)\b/.test(text)) {
+    chips.push({ label: "Friendly", tone: "good", icon: Smile });
+  }
+  if (med.rabiesVaccinated) chips.push({ label: "Rabies Vaccinated", tone: "good", icon: ShieldCheck });
+  if (med.sterilised) chips.push({ label: "Sterilised", tone: "info", icon: Scissors });
+  return chips;
+}
 
 export default async function PublicPetProfile({ params }: { params: Promise<{ shortId: string }> }) {
   const { shortId } = await params;
-  
+
   const qr = await db.qrCode.findUnique({
     where: { shortId: shortId.toUpperCase() },
     include: {
@@ -43,215 +98,206 @@ export default async function PublicPetProfile({ params }: { params: Promise<{ s
   const isLost = pet.status === "LOST";
   const med = pet.medicalRecord;
 
-  const fieldRow = (label: string, value: string | null | undefined) => (
-    <div style={{ display: "flex", gap: "0.5rem", padding: "0.625rem 0", borderBottom: "1px solid var(--color-border)" }}>
-      <span style={{ flex: "0 0 160px", fontSize: "0.8125rem", color: "var(--color-text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-        {label}
-      </span>
-      <span style={{ fontSize: "0.9375rem", color: value ? "var(--color-text)" : "var(--color-text-subtle)", fontStyle: value ? "normal" : "italic" }}>
-        {value || "—"}
-      </span>
-    </div>
-  );
+  const contactName = pet.owner?.name ?? pet.organisation?.name ?? null;
+  const rawPhone = pet.owner?.phone ?? pet.organisation?.phone ?? null;
+  // Privacy rule from V1: phone number is only revealed while the pet is reported lost.
+  const revealedPhone = isLost ? rawPhone : null;
 
-  const vaccineRow = (label: string, vaccinated: boolean | null, date: Date | null | undefined) => (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
-      <Syringe size={18} color={vaccinated ? "var(--color-success)" : "var(--color-text-subtle)"} style={{ marginTop: 2, flexShrink: 0 }} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>{label}</div>
-        <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", marginTop: "0.2rem" }}>
-          {vaccinated
-            ? `Vaccinated${date ? ` on ${formatDate(date)}` : ""}`
-            : "Not vaccinated / Unknown"}
+  const chips = buildChips(med);
+
+  const card = "rounded-3xl border bg-white p-5 shadow-sm " + (isLost ? "border-rose-200" : "border-zinc-200");
+  const sectionTitle = "mb-4 flex items-center gap-2 font-heading text-sm font-extrabold uppercase tracking-wider text-brand-600";
+
+  const detailRow = (icon: LucideIcon, label: string, value: string | null | undefined, empty = "None recorded") => {
+    const Icon = icon;
+    return (
+      <div className="flex items-start gap-3 border-b border-zinc-100 py-3 last:border-0">
+        <Icon size={20} className="mt-0.5 shrink-0 text-zinc-400" />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-zinc-900">{label}</div>
+          <div className={`mt-0.5 break-words text-base ${value ? "text-zinc-700" : "italic text-zinc-400"}`}>
+            {value || empty}
+          </div>
         </div>
       </div>
+    );
+  };
+
+  const vaccineRow = (label: string, vaccinated: boolean, date: Date | null | undefined) => (
+    <div className="flex items-center gap-3 border-b border-zinc-100 py-3">
+      <Syringe size={20} className={vaccinated ? "shrink-0 text-emerald-600" : "shrink-0 text-zinc-300"} />
+      <div className="flex-1">
+        <div className="text-sm font-bold text-zinc-900">{label}</div>
+        <div className="text-sm text-zinc-600">
+          {vaccinated ? `Vaccinated${date ? ` on ${formatDate(date)}` : ""}` : "Not vaccinated / Unknown"}
+        </div>
+      </div>
+      <span
+        className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${
+          vaccinated ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-zinc-50 text-zinc-500 ring-zinc-200"
+        }`}
+      >
+        {vaccinated ? "Yes" : "No"}
+      </span>
     </div>
   );
 
   return (
-    <div style={{ maxWidth: 860, margin: "0 auto", padding: "2rem 1.25rem" }}>
-
-      {/* ── LOST BANNER ─────────────────────────────────────────────── */}
+    <div className={`min-h-screen font-sans text-zinc-900 ${isLost ? "bg-rose-50" : "bg-white"}`}>
+      {/* ── LOST BANNER ── */}
       {isLost && (
-        <div style={{ backgroundColor: "var(--color-danger)", color: "white", padding: "1rem 1.5rem", fontWeight: 800, fontSize: "1.125rem", letterSpacing: "0.08em", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", marginBottom: "1.5rem" }}>
-          <AlertTriangle size={22} />
-          THIS PET IS REPORTED LOST
+        <div role="alert" className="sticky top-0 z-30 bg-rose-600 px-4 py-4 text-white shadow-lg shadow-rose-900/20">
+          <div className="mx-auto flex max-w-lg items-center gap-3">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20">
+              <span className="absolute inset-0 animate-ping rounded-full bg-white/30" />
+              <Siren size={24} className="relative" />
+            </span>
+            <div>
+              <p className="font-heading text-lg font-extrabold uppercase leading-tight tracking-wide">
+                This pet is lost
+              </p>
+              <p className="text-sm font-medium text-rose-100">
+                {pet.name}&apos;s family is looking for them. Please call now.
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* ── HEADER CARD ─────────────────────────────────────────────── */}
-      <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", padding: "2rem", marginBottom: "1.5rem" }}>
-        <div style={{ display: "flex", gap: "2rem", flexWrap: "wrap", alignItems: "flex-start" }}>
-          {/* Photo */}
-          {pet.photoS3Key ? (
-            <div style={{ position: "relative", width: 180, height: 180, flexShrink: 0, overflow: "hidden" }}>
-              <Image src={pet.photoS3Key} alt={pet.name} fill style={{ objectFit: "cover" }} />
-            </div>
-          ) : (
-            <div style={{ width: 180, height: 180, backgroundColor: "var(--color-bg)", border: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <PawPrint size={56} color="var(--color-border-strong)" />
-            </div>
-          )}
-
-          {/* Basic info */}
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <h1 style={{ fontSize: "2.25rem", fontWeight: 900, lineHeight: 1, marginBottom: "0.5rem" }}>{pet.name}</h1>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem" }}>
-              <span className="badge badge-active" style={{ textTransform: "capitalize" }}>{pet.animalType.toLowerCase()}</span>
-              <span className="badge" style={{ backgroundColor: "var(--color-info-bg)", color: "var(--color-info)", textTransform: "capitalize" }}>{pet.gender.toLowerCase()}</span>
-              <span className={`badge badge-${pet.status.toLowerCase()}`}>{pet.status}</span>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {fieldRow("Age", pet.approxAge)}
-              {fieldRow("Usual Area", pet.usualArea ? `Near ${pet.usualArea}` : null)}
-              {fieldRow("Pet ID", pet.publicId)}
-              {fieldRow("QR Tag", qr.shortId)}
+      <main className="mx-auto max-w-lg space-y-4 px-4 pb-52 pt-4">
+        {/* ── HERO ── */}
+        <section className={`overflow-hidden rounded-3xl border bg-white shadow-sm ${isLost ? "border-rose-300" : "border-zinc-200"}`}>
+          <div className="relative aspect-[4/3] w-full bg-zinc-100">
+            {pet.photoS3Key ? (
+              <Image
+                src={pet.photoS3Key}
+                alt={pet.name}
+                fill
+                sizes="(max-width: 512px) 100vw, 512px"
+                className="object-cover"
+                priority
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-brand-100">
+                <PawPrint size={72} className="text-brand-500" />
+              </div>
+            )}
+            <div className="absolute inset-x-0 bottom-0 bg-black/60 p-5">
+              <h1 className="font-heading text-4xl font-extrabold leading-none text-white drop-shadow">{pet.name}</h1>
             </div>
           </div>
-        </div>
 
-        {/* Report found */}
-        {isLost && (
-          <div style={{ marginTop: "1.5rem" }}>
-            <ReportFoundForm petId={pet.id} petName={pet.name} />
+          <div className="p-5">
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-full bg-zinc-900 px-3 py-1.5 text-sm font-bold capitalize text-white">
+                {pet.animalType.toLowerCase()}
+              </span>
+              <span className="rounded-full bg-zinc-100 px-3 py-1.5 text-sm font-bold capitalize text-zinc-800">
+                {pet.gender.toLowerCase()}
+              </span>
+              {pet.approxAge && (
+                <span className="rounded-full bg-zinc-100 px-3 py-1.5 text-sm font-bold text-zinc-800">{pet.approxAge}</span>
+              )}
+              {isLost && (
+                <span className="rounded-full bg-rose-600 px-3 py-1.5 text-sm font-extrabold uppercase text-white">
+                  Lost
+                </span>
+              )}
+            </div>
+            {pet.usualArea && (
+              <p className="mt-4 flex items-center gap-2 text-base font-medium text-zinc-700">
+                <MapPin size={18} className="shrink-0 text-brand-500" /> Usually seen near {pet.usualArea}
+              </p>
+            )}
           </div>
+        </section>
+
+        {/* ── CRITICAL MEDICAL CHIPS ── */}
+        {chips.length > 0 && (
+          <section className={card} aria-label="Critical medical information">
+            <h2 className={sectionTitle}>
+              <HeartPulse size={18} /> Critical info
+            </h2>
+            <ul className="flex flex-wrap gap-2.5">
+              {chips.map(({ label, tone, icon: Icon }) => (
+                <li
+                  key={label}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-base font-extrabold ring-1 ${CHIP_TONE[tone]}`}
+                >
+                  <Icon size={18} /> {label}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </div>
 
-      {/* ── GRID ─────────────────────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "1.5rem" }}>
-
-        {/* Medical History */}
-        <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", padding: "1.75rem" }}>
-          <h2 style={{ fontSize: "1rem", fontWeight: 800, marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.5rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--color-primary)" }}>
-            <HeartPulse size={18} /> Medical History
+        {/* ── MEDICAL HISTORY ── */}
+        <section className={card}>
+          <h2 className={sectionTitle}>
+            <HeartPulse size={18} /> Medical history
           </h2>
-
           {med ? (
-            <>
-              {vaccineRow("Rabies Vaccine", med.rabiesVaccinated, med.rabiesVaccinationDate)}
-              {vaccineRow("9-in-1 Vaccine", med.nineInOneVaccinated, med.nineInOneDate)}
-
-              {/* Sterilisation */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
-                <Info size={18} color={med.sterilised ? "var(--color-success)" : "var(--color-text-subtle)"} style={{ marginTop: 2, flexShrink: 0 }} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Sterilisation</div>
-                  <div style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", marginTop: "0.2rem" }}>
-                    {med.sterilised
-                      ? `Sterilised${med.sterilisationDate ? ` on ${formatDate(med.sterilisationDate)}` : ""}`
-                      : "Not sterilised / Unknown"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Allergies */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
-                <FlaskConical size={18} color="var(--color-text-subtle)" style={{ marginTop: 2, flexShrink: 0 }} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Allergies</div>
-                  <div style={{ fontSize: "0.875rem", color: med.allergies ? "var(--color-text)" : "var(--color-text-subtle)", fontStyle: med.allergies ? "normal" : "italic", marginTop: "0.2rem" }}>
-                    {med.allergies || "None recorded"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Treatments */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
-                <Calendar size={18} color="var(--color-text-subtle)" style={{ marginTop: 2, flexShrink: 0 }} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Past Treatments</div>
-                  <div style={{ fontSize: "0.875rem", color: med.treatments ? "var(--color-text)" : "var(--color-text-subtle)", fontStyle: med.treatments ? "normal" : "italic", marginTop: "0.2rem" }}>
-                    {med.treatments || "None recorded"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "0.75rem 0" }}>
-                <FileText size={18} color="var(--color-text-subtle)" style={{ marginTop: 2, flexShrink: 0 }} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Medical Notes</div>
-                  <div style={{ fontSize: "0.875rem", color: med.notes ? "var(--color-text)" : "var(--color-text-subtle)", fontStyle: med.notes ? "normal" : "italic", marginTop: "0.2rem" }}>
-                    {med.notes || "None recorded"}
-                  </div>
-                </div>
-              </div>
-            </>
+            <div>
+              {vaccineRow("Rabies vaccine", med.rabiesVaccinated, med.rabiesVaccinationDate)}
+              {vaccineRow("9-in-1 vaccine", med.nineInOneVaccinated, med.nineInOneDate)}
+              {detailRow(
+                Scissors,
+                "Sterilisation",
+                med.sterilised
+                  ? `Sterilised${med.sterilisationDate ? ` on ${formatDate(med.sterilisationDate)}` : ""}`
+                  : "Not sterilised / Unknown",
+              )}
+              {detailRow(FlaskConical, "Allergies", med.allergies)}
+              {detailRow(Calendar, "Past treatments", med.treatments)}
+              {detailRow(FileText, "Medical notes", med.notes)}
+            </div>
           ) : (
-            <p style={{ color: "var(--color-text-subtle)", fontStyle: "italic", fontSize: "0.9rem" }}>No medical records have been added for this pet.</p>
+            <p className="text-base italic text-zinc-500">No medical records have been added for this pet.</p>
           )}
-        </div>
+        </section>
 
-        {/* Contact Info */}
-        <div style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", padding: "1.75rem" }}>
-          <h2 style={{ fontSize: "1rem", fontWeight: 800, marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.5rem", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--color-primary)" }}>
-            <UserCircle size={18} /> Contact Information
+        {/* ── CONTACT ── */}
+        <section className={card}>
+          <h2 className={sectionTitle}>
+            {pet.owner ? <UserCircle size={18} /> : <Building2 size={18} />} Contact
           </h2>
-
-          {pet.owner ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {fieldRow("Type", "Pet Parent")}
-              {fieldRow("Name", pet.owner.name)}
-              {/* Phone — always show row, but reveal number only if LOST */}
-              <div style={{ display: "flex", gap: "0.5rem", padding: "0.625rem 0", borderBottom: "1px solid var(--color-border)" }}>
-                <span style={{ flex: "0 0 160px", fontSize: "0.8125rem", color: "var(--color-text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>Phone</span>
-                {pet.owner.phone ? (
-                  isLost ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                      <a href={`tel:${pet.owner.phone}`} style={{ fontWeight: 600, color: "var(--color-primary)", textDecoration: "none", fontSize: "0.9375rem" }}>
-                        {pet.owner.phone}
-                      </a>
-                      <a href={`https://wa.me/${pet.owner.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
-                        style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", backgroundColor: "#25D366", color: "white", padding: "0.4rem 0.875rem", borderRadius: "6px", fontWeight: 600, fontSize: "0.8125rem", textDecoration: "none", width: "fit-content" }}>
-                        <MessageCircle size={15} /> WhatsApp
-                      </a>
-                    </div>
-                  ) : (
-                    <span style={{ fontSize: "0.875rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>Hidden — visible only if pet is reported lost</span>
-                  )
-                ) : (
-                  <span style={{ fontSize: "0.875rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>—</span>
+          {contactName ? (
+            <div>
+              {detailRow(pet.owner ? UserCircle : Building2, pet.owner ? "Pet parent" : "Organisation", contactName)}
+              {pet.organisation && !pet.owner &&
+                detailRow(
+                  MapPin,
+                  "Address",
+                  [pet.organisation.address, pet.organisation.city, pet.organisation.state, pet.organisation.pincode]
+                    .filter(Boolean)
+                    .join(", ") || null,
+                  "Not provided",
                 )}
-              </div>
-            </div>
-          ) : pet.organisation ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-              {fieldRow("Type", "NGO / Organisation")}
-              {fieldRow("Organisation", pet.organisation.name)}
-              {fieldRow("Address", pet.organisation.address)}
-              {fieldRow("City", pet.organisation.city)}
-              {fieldRow("State", pet.organisation.state)}
-              {fieldRow("Pincode", pet.organisation.pincode)}
-              <div style={{ display: "flex", gap: "0.5rem", padding: "0.625rem 0" }}>
-                <span style={{ flex: "0 0 160px", fontSize: "0.8125rem", color: "var(--color-text-muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>Phone</span>
-                {pet.organisation.phone ? (
-                  isLost ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                      <a href={`tel:${pet.organisation.phone}`} style={{ fontWeight: 600, color: "var(--color-primary)", textDecoration: "none", fontSize: "0.9375rem" }}>
-                        {pet.organisation.phone}
-                      </a>
-                      <a href={`https://wa.me/${pet.organisation.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer"
-                        style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", backgroundColor: "#25D366", color: "white", padding: "0.4rem 0.875rem", borderRadius: "6px", fontWeight: 600, fontSize: "0.8125rem", textDecoration: "none", width: "fit-content" }}>
-                        <MessageCircle size={15} /> WhatsApp
-                      </a>
-                    </div>
-                  ) : (
-                    <span style={{ fontSize: "0.875rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>Hidden — visible only if pet is reported lost</span>
-                  )
-                ) : (
-                  <span style={{ fontSize: "0.875rem", color: "var(--color-text-subtle)", fontStyle: "italic" }}>—</span>
-                )}
-              </div>
+              {!revealedPhone && rawPhone && (
+                <div className="mt-3 flex items-start gap-3 rounded-2xl bg-zinc-50 p-4 text-sm text-zinc-600">
+                  <EyeOff size={18} className="mt-0.5 shrink-0 text-zinc-400" />
+                  Phone number is private. Use <strong className="text-zinc-900">Alert the Owner</strong> and they
+                  will be notified instantly.
+                </div>
+              )}
+              {revealedPhone && (
+                <div className="mt-3 rounded-2xl bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+                  Contact number unlocked because {pet.name} is reported lost.
+                </div>
+              )}
             </div>
           ) : (
-            <p style={{ color: "var(--color-text-subtle)", fontStyle: "italic", fontSize: "0.9rem" }}>No contact information available for this pet.</p>
+            <p className="text-base italic text-zinc-500">No contact information available for this pet.</p>
           )}
-        </div>
+        </section>
 
-      </div>
+        <p className="px-2 text-center text-xs text-zinc-500">
+          Tag <span className="font-mono font-semibold">{qr.shortId}</span> · Pet ID{" "}
+          <span className="font-mono font-semibold">{pet.publicId}</span> · Powered by Fetchr
+        </p>
+      </main>
+
+      <ScanActions petId={pet.id} petName={pet.name} isLost={isLost} phone={revealedPhone} />
     </div>
   );
 }

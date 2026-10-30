@@ -40,6 +40,19 @@ export function BulkImportForm() {
     }
   };
 
+  const downloadTemplate = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const templateData = [
+      { Name: "Milo", AnimalType: "DOG", Gender: "MALE", Age: "2 years", Area: "South Extension Park" },
+      { Name: "Luna", AnimalType: "CAT", Gender: "FEMALE", Age: "1 year", Area: "Defence Colony" },
+      { Name: "Bruno", AnimalType: "DOG", Gender: "MALE", Age: "6 months", Area: "Connaught Place" },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "PetsTemplate");
+    XLSX.writeFile(wb, "fetchr_pet_import_template.xlsx");
+  };
+
   const handleSubmit = async () => {
     if (previewData.length === 0) {
       setError("No data found in the selected file.");
@@ -131,9 +144,24 @@ export function BulkImportForm() {
               <p style={{ fontWeight: 600, fontSize: "1.125rem", marginBottom: "0.25rem" }}>Click or drag file to upload</p>
               <p style={{ color: "var(--color-text-muted)", fontSize: "0.875rem" }}>XLSX or XLS files up to 5MB</p>
             </div>
-            <p style={{ color: "var(--color-primary)", fontWeight: 600, fontSize: "0.875rem", marginTop: "0.5rem" }}>
-              Download Template
-            </p>
+            <button
+              type="button"
+              onClick={downloadTemplate}
+              style={{
+                color: "var(--color-primary)",
+                fontWeight: 600,
+                fontSize: "0.875rem",
+                marginTop: "0.5rem",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                textDecoration: "underline",
+                zIndex: 10,
+                position: "relative"
+              }}
+            >
+              Download Sample Template (.xlsx)
+            </button>
           </>
         )}
       </div>

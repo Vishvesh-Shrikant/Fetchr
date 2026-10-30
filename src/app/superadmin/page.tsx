@@ -28,14 +28,14 @@ export default async function SuperAdminDashboardPage() {
 
   return (
     <>
-      <div className="bg-[#0f172a] text-slate-50 border-none px-6 py-8 sm:px-12 sm:py-12">
+      <div className="bg-white text-zinc-900 border-b border-zinc-200 px-6 py-8 sm:px-12 sm:py-12">
         <div className="flex items-center gap-4">
-          <div className="p-3 bg-[#fb5e29]/20 rounded-xl">
-            <Users size={32} className="text-[#fb5e29]" />
+          <div className="p-3 bg-brand-50 rounded-xl">
+            <Users size={32} className="text-brand-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight mb-1">Super Admin Dashboard</h1>
-            <p className="text-slate-400 font-medium">
+            <h1 className="text-3xl font-extrabold tracking-tight mb-1 text-zinc-900">Super Admin Dashboard</h1>
+            <p className="text-zinc-500 font-medium">
               System-wide metrics and QR code allocations.
             </p>
           </div>

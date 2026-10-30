@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { logActivity } from "@/lib/logger";
 
 export type OrgActionResult = {
   success: boolean;
@@ -66,3 +67,57 @@ export async function updateOrganisationAction(
   revalidatePath("/organisation");
   return { success: true };
 }
+
+// --- 1-Click Adoption Handoff ------------------------------------------------
+// Transfers ownership of a shelter pet (and, because QrCode.petId is linked to the
+// pet, its QR tag) to an existing Pet Parent account identified by email.
+
+export async function adoptionHandoffAction(petId: string, adopterEmail: string): Promise<OrgActionResult> {
+  const session = await requireSession();
+  if (session.userType !== "ORGANISATION_USER" || !session.organisationId) {
+    return { success: false, error: "Only organisation users can hand off pets." };
+  }
+
+  const parsed = z.string().trim().toLowerCase().email().safeParse(adopterEmail);
+  if (!parsed.success) return { success: false, error: "Please enter a valid email address." };
+
+  const pet = await db.pet.findUnique({
+    where: { id: petId },
+    select: { id: true, name: true, organisationId: true, status: true, qrCode: { select: { shortId: true } } },
+  });
+  if (!pet || pet.organisationId !== session.organisationId) {
+    return { success: false, error: "Pet not found or permission denied." };
+  }
+  if (pet.status === "ADOPTED" || pet.status === "TRANSFERRED" || pet.status === "DECEASED") {
+    return { success: false, error: `This pet is already ${pet.status.toLowerCase()}.` };
+  }
+
+  const adopter = await db.user.findUnique({
+    where: { email: parsed.data },
+    select: { id: true, userType: true, name: true },
+  });
+  if (!adopter || adopter.userType !== "PET_PARENT") {
+    return {
+      success: false,
+      error: "No Pet Parent account found for that email. Ask the adopter to register on Fetchr first.",
+    };
+  }
+
+  await db.pet.update({
+    where: { id: pet.id },
+    data: { ownerId: adopter.id, organisationId: pet.organisationId, status: "ADOPTED" },
+  });
+
+  await logActivity("ADOPTION_HANDOFF", {
+    petId: pet.id,
+    petName: pet.name,
+    toEmail: parsed.data,
+    toUserId: adopter.id,
+    qrShortId: pet.qrCode?.shortId ?? null,
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/pets");
+  return { success: true };
+}
+
