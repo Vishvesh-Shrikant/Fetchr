@@ -122,7 +122,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
               <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
             ))}
           </select>
-          <button type="submit" className="btn btn-secondary btn-sm" id="pets-filter-submit">
+          <button type="submit" className="btn btn-primary btn-sm" id="pets-filter-submit">
             Filter
           </button>
         </form>
@@ -162,7 +162,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={pet.photoS3Key} alt={pet.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           ) : (
-                            <span style={{ fontSize: "0.875rem" }}>🐾</span>
+                            <PawPrint size={16} />
                           )}
                         </div>
                         <div>

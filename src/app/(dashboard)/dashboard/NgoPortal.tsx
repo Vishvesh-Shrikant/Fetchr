@@ -264,7 +264,9 @@ function PetAvatar({ pet, size = "h-10 w-10" }: { pet: Pick<RosterPet, "name" | 
       {pet.photoS3Key ? (
         <AvatarImage src={pet.photoS3Key} alt={pet.name} className="object-cover" />
       ) : (
-        <AvatarFallback className="bg-zinc-100 text-zinc-600">🐾</AvatarFallback>
+        <AvatarFallback className="bg-zinc-100 text-zinc-600">
+          <PawPrint size={18} />
+        </AvatarFallback>
       )}
     </Avatar>
   );
@@ -514,7 +516,7 @@ function HandoffModal({ pet, onClose }: { pet: RosterPet; onClose: () => void })
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
               <CheckCircle2 size={30} />
             </div>
-            <p className="font-heading text-lg font-bold text-zinc-900">{pet.name} is home! 🎉</p>
+            <p className="font-heading text-lg font-bold text-zinc-900">{pet.name} is home!</p>
             <p className="mt-1 text-sm text-zinc-500">
               Ownership{pet.tagShortId ? ` and tag ${pet.tagShortId}` : ""} now belong to {email.trim().toLowerCase()}.
             </p>

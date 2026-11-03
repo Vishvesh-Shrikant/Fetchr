@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { QrCode, Phone, Syringe, ShieldCheck, Siren, MapPin, Smile } from "lucide-react";
+import { QrCode, Phone, Syringe, ShieldCheck, Siren, MapPin, Smile, PawPrint } from "lucide-react";
 import * as motion from "framer-motion/client";
 
 /**
@@ -29,8 +29,8 @@ export function PetQRPreview() {
         )}
 
         <div className="flex items-center gap-4 p-5">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-500 text-3xl shadow-inner">
-            🐶
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-inner">
+            <PawPrint size={32} />
           </div>
           <div className="min-w-0">
             <p className="font-heading text-xl font-extrabold text-zinc-900">Biscuit</p>
@@ -88,7 +88,7 @@ export function PetQRPreview() {
           </button>
           <span
             className={`inline-flex items-center gap-1 rounded-[3px] px-3 py-1.5 text-xs font-bold text-white ${
-              lost ? "bg-rose-600" : "bg-zinc-900"
+              lost ? "bg-rose-600" : "bg-brand-500"
             }`}
           >
             {lost ? <MapPin size={12} /> : <Phone size={12} />}

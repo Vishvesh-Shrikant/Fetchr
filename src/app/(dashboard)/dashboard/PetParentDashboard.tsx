@@ -218,7 +218,9 @@ export function PetParentDashboard({ userName, pets, stats, appUrl }: Props) {
               {pet.photoS3Key ? (
                 <AvatarImage src={pet.photoS3Key} alt={pet.name} className="object-cover" />
               ) : (
-                <AvatarFallback className="bg-zinc-100 text-2xl">🐾</AvatarFallback>
+                <AvatarFallback className="bg-zinc-100 text-zinc-500">
+                  <PawPrint size={28} />
+                </AvatarFallback>
               )}
             </Avatar>
             <div className="min-w-0 flex-1">
@@ -468,7 +470,9 @@ export function PetParentDashboard({ userName, pets, stats, appUrl }: Props) {
                     {p.photoS3Key ? (
                       <AvatarImage src={p.photoS3Key} alt={p.name} className="object-cover" />
                     ) : (
-                      <AvatarFallback className="bg-zinc-100">🐾</AvatarFallback>
+                      <AvatarFallback className="bg-zinc-100 text-zinc-500">
+                        <PawPrint size={18} />
+                      </AvatarFallback>
                     )}
                   </Avatar>
                   <div className="min-w-0 flex-1">
@@ -507,7 +511,7 @@ function Header({ userName }: { userName: string }) {
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
         <h1 className="font-heading text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">
-          Hi {first} <span className="text-brand-500">👋</span>
+          Hi {first}
         </h1>
         <p className="text-sm text-zinc-500">Overview of all your pets and QR tags.</p>
       </div>

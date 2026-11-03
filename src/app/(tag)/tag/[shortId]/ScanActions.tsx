@@ -108,7 +108,7 @@ export function ScanActions({ petId, petName, isLost, phone }: Props) {
                 type="button"
                 id="scan-notify-owner"
                 onClick={() => openSheet(false)}
-                className={`${big} bg-zinc-900 text-white`}
+                className={`${big} bg-rose-600 text-white shadow-lg shadow-rose-600/30 hover:bg-rose-700`}
               >
                 <BellRing size={22} /> Alert the Owner
               </button>

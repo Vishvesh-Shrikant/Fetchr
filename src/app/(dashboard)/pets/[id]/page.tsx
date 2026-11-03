@@ -56,7 +56,7 @@ export default async function PetDetailPage({ params }: Props) {
     <>
       {/* Header */}
       <div className="page-header">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
             <Link href="/pets" className="btn btn-ghost btn-sm btn-icon" id="pet-detail-back" aria-label="Back">
               <ArrowLeft size={16} />
@@ -69,8 +69,9 @@ export default async function PetDetailPage({ params }: Props) {
             </div>
           </div>
           {isOwner && (
-            <div style={{ display: "flex", gap: "0.75rem" }}>
-              <Link href={`/pets/${id}/edit`} className="btn btn-secondary btn-sm" id="pet-edit-btn">
+            <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
+              <PetStatusActions petId={id} petStatus={pet.status} petName={pet.name} />
+              <Link href={`/pets/${id}/edit`} className="btn btn-primary btn-sm" id="pet-edit-btn">
                 <Pencil size={14} /> Edit
               </Link>
               {qrCode && (
@@ -215,7 +216,7 @@ export default async function PetDetailPage({ params }: Props) {
                 <a
                   href={`/api/qr/download?shortId=${qrCode.shortId}&name=${encodeURIComponent(pet.name)}`}
                   download={`QR_${pet.name}.png`}
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-primary btn-sm"
                   id="pet-detail-qr-download"
                   style={{ marginTop: "0.5rem", width: "fit-content" }}
                 >
@@ -233,9 +234,6 @@ export default async function PetDetailPage({ params }: Props) {
               </div>
             )}
           </div>
-
-          {/* Actions */}
-          {isOwner && <PetStatusActions petId={id} petStatus={pet.status} petName={pet.name} />}
         </div>
       </div>
     </>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertTriangle, Trash2, PowerOff, XCircle, MapPin, MapPinOff } from "lucide-react";
-import { deactivatePetAction, deletePetAction, toggleLostStatusAction } from "@/app/actions/pets";
+import { Trash2, XCircle, MapPin, MapPinOff } from "lucide-react";
+import { deletePetAction, toggleLostStatusAction } from "@/app/actions/pets";
 import { useRouter } from "next/navigation";
 
 interface Props {
@@ -18,6 +18,7 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
   const router = useRouter();
 
   const handleToggleLost = () => {
+    setError(null);
     startTransition(async () => {
       const res = await toggleLostStatusAction(petId);
       if (!res.success) setError(res.error || "Failed");
@@ -25,15 +26,8 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
     });
   };
 
-  const handleDeactivate = () => {
-    startTransition(async () => {
-      const res = await deactivatePetAction(petId);
-      if (!res.success) setError(res.error || "Failed");
-      else router.refresh();
-    });
-  };
-
   const handleDelete = () => {
+    setError(null);
     startTransition(async () => {
       const res = await deletePetAction(petId);
       if (!res.success) {
@@ -47,93 +41,40 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
 
   return (
     <>
-      <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: "1.5rem" }}>
-        <h3 style={{ fontSize: "0.875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", color: "var(--color-text-subtle)", marginBottom: "1rem" }}>
-          Danger Zone
-        </h3>
+      {(petStatus === "ACTIVE" || petStatus === "LOST") && (
+        <button
+          id="toggle-lost-btn"
+          type="button"
+          onClick={handleToggleLost}
+          disabled={isPending}
+          className={petStatus === "LOST" ? "btn btn-sm" : "btn btn-danger btn-sm"}
+          style={
+            petStatus === "LOST"
+              ? { backgroundColor: "var(--color-success)", color: "#fff", borderColor: "var(--color-success)" }
+              : undefined
+          }
+        >
+          {petStatus === "LOST" ? <MapPin size={14} /> : <MapPinOff size={14} />}
+          {isPending ? "Updating…" : petStatus === "LOST" ? "Mark as Found" : "Mark as Lost"}
+        </button>
+      )}
 
-        {error && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontSize: "0.875rem", marginBottom: "1rem" }}>
-            <XCircle size={14} /> {error}
-          </div>
-        )}
+      <button
+        id="delete-pet-btn"
+        type="button"
+        onClick={() => setShowDeleteModal(true)}
+        disabled={isPending}
+        className="btn btn-secondary btn-sm"
+        style={{ color: "var(--color-danger)", borderColor: "var(--color-danger)" }}
+      >
+        <Trash2 size={14} /> Remove
+      </button>
 
-        {/* Lost / Found Toggle */}
-        {(petStatus === "ACTIVE" || petStatus === "LOST") && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "1rem", border: `1px solid ${petStatus === "LOST" ? "var(--color-success)" : "var(--color-danger-bg)"}`, backgroundColor: petStatus === "LOST" ? "var(--color-success-bg)" : "var(--color-danger-bg)", marginBottom: "1rem" }}>
-            {petStatus === "LOST" ? (
-              <MapPin size={20} color="var(--color-success)" style={{ flexShrink: 0, marginTop: 2 }} />
-            ) : (
-              <MapPinOff size={20} color="var(--color-danger)" style={{ flexShrink: 0, marginTop: 2 }} />
-            )}
-            <div style={{ flex: 1 }}>
-              <p style={{ fontWeight: 600, fontSize: "0.9375rem", marginBottom: "0.375rem", color: petStatus === "LOST" ? "var(--color-success)" : "var(--color-danger)" }}>
-                {petStatus === "LOST" ? "This pet is marked as LOST" : "Mark Pet as Lost"}
-              </p>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", marginBottom: "1rem" }}>
-                {petStatus === "LOST"
-                  ? "If your pet has been found, click below to restore their status to Active."
-                  : "Report this pet as lost so others can help locate them. Their profile will be highlighted as LOST."}
-              </p>
-              <button
-                id="toggle-lost-btn"
-                type="button"
-                onClick={handleToggleLost}
-                disabled={isPending}
-                className="btn btn-sm"
-                style={petStatus === "LOST"
-                  ? { backgroundColor: "var(--color-success)", color: "#fff", borderColor: "var(--color-success)" }
-                  : { backgroundColor: "var(--color-danger)", color: "#fff", borderColor: "var(--color-danger)" }
-                }
-              >
-                {petStatus === "LOST" ? <MapPin size={14} /> : <MapPinOff size={14} />}
-                {isPending ? "Updating…" : petStatus === "LOST" ? "Mark as Found (Active)" : "Mark as Lost"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {petStatus !== "INACTIVE" ? (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "1rem", border: "1px solid var(--color-border)" }}>
-            <AlertTriangle size={20} color="var(--color-warning)" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div style={{ flex: 1 }}>
-              <p style={{ fontWeight: 600, fontSize: "0.9375rem", marginBottom: "0.375rem" }}>Deactivate Pet</p>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-muted)", marginBottom: "1rem" }}>
-                This marks the pet as inactive. QR scans will still work but the pet won&apos;t appear in active lists.
-              </p>
-              <button
-                id="deactivate-pet-btn"
-                type="button"
-                onClick={handleDeactivate}
-                disabled={isPending}
-                className="btn btn-secondary btn-sm"
-                style={{ color: "var(--color-warning)", borderColor: "var(--color-warning)" }}
-              >
-                <PowerOff size={14} /> {isPending ? "Deactivating…" : "Deactivate Pet"}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem", padding: "1rem", border: "1px solid #fecaca", backgroundColor: "var(--color-danger-bg)" }}>
-            <Trash2 size={20} color="var(--color-danger)" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div style={{ flex: 1 }}>
-              <p style={{ fontWeight: 700, fontSize: "0.9375rem", color: "var(--color-danger)", marginBottom: "0.375rem" }}>Permanently Delete</p>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-danger)", marginBottom: "1rem", opacity: 0.8 }}>
-                This action cannot be undone. The pet record, medical history, and QR link will be permanently erased.
-              </p>
-              <button
-                id="delete-pet-btn"
-                type="button"
-                onClick={() => setShowDeleteModal(true)}
-                disabled={isPending}
-                className="btn btn-danger btn-sm"
-              >
-                <Trash2 size={14} /> Permanently Delete
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {error && (
+        <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", padding: "0.375rem 0.75rem", backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", fontSize: "0.8125rem", borderRadius: 4 }}>
+          <XCircle size={14} /> {error}
+        </div>
+      )}
 
       {/* ── Delete Confirmation Modal ────────────────────────────────────── */}
       {showDeleteModal && (
@@ -144,15 +85,15 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
                 <div style={{ width: 40, height: 40, backgroundColor: "var(--color-danger-bg)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-danger)" }}>
                   <Trash2 size={20} />
                 </div>
-                <h2 id="delete-modal-title" style={{ fontSize: "1.125rem", fontWeight: 700 }}>Delete &ldquo;{petName}&rdquo;?</h2>
+                <h2 id="delete-modal-title" style={{ fontSize: "1.125rem", fontWeight: 700 }}>Remove &ldquo;{petName}&rdquo;?</h2>
               </div>
             </div>
             <div className="modal-body">
               <p style={{ color: "var(--color-danger)", fontWeight: 600, marginBottom: "0.75rem" }}>
-                ⚠️ This cannot be undone.
+                This cannot be undone.
               </p>
               <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted)", lineHeight: 1.7 }}>
-                Permanently deleting <strong>{petName}</strong> will:
+                Permanently removing <strong>{petName}</strong> will:
               </p>
               <ul style={{ marginTop: "0.75rem", paddingLeft: "1.5rem", color: "var(--color-text-muted)", fontSize: "0.9375rem", lineHeight: 2 }}>
                 <li>Erase all medical history</li>
@@ -171,7 +112,7 @@ export function PetStatusActions({ petId, petName, petStatus }: Props) {
                 disabled={isPending}
                 className="btn btn-danger btn-sm"
               >
-                <Trash2 size={14} /> {isPending ? "Deleting…" : "Yes, Delete Permanently"}
+                <Trash2 size={14} /> {isPending ? "Removing…" : "Yes, Remove Permanently"}
               </button>
             </div>
           </div>

@@ -153,7 +153,7 @@ export function QRWizard({ pets, initialTag }: QRWizardProps) {
                     type="button"
                     onClick={() => handleAssign(pet.id)}
                     disabled={isAssigning}
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-primary btn-sm"
                   >
                     Link to {pet.name}
                   </button>

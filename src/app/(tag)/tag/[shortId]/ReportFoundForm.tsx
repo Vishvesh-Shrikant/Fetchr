@@ -74,7 +74,7 @@ export function ReportFoundForm({ petId, petName, onClose, autoLocate }: Props) 
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 h-14 w-full rounded-2xl bg-zinc-900 text-base font-bold text-white"
+          className="mt-6 h-14 w-full rounded-2xl bg-brand-500 text-base font-bold text-white hover:bg-brand-600"
         >
           Close
         </button>

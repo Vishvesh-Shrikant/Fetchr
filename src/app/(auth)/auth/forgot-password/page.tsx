@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
             If an account exists for that email, we've sent instructions to reset your password.
           </p>
           <div style={{ marginTop: "1.5rem" }}>
-            <Link href="/auth/login" className="btn btn-secondary" style={{ width: "100%" }}>
+            <Link href="/auth/login" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>
               Return to Login
             </Link>
           </div>

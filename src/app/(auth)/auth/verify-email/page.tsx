@@ -51,7 +51,7 @@ function VerifyEmailInner() {
           <p style={{ color: "var(--color-text)", marginBottom: "1.5rem" }}>
             Your account is now fully verified and ready to use.
           </p>
-          <Link href="/auth/login" className="btn btn-primary" style={{ width: "100%" }}>
+          <Link href="/auth/login" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>
             Log in to your account
           </Link>
         </div>
@@ -64,7 +64,7 @@ function VerifyEmailInner() {
           <p style={{ color: "var(--color-text)", marginBottom: "1.5rem" }}>
             {errorMessage || "An unknown error occurred during verification."}
           </p>
-          <Link href="/auth/login" className="btn btn-secondary" style={{ width: "100%" }}>
+          <Link href="/auth/login" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>
             Return to Login
           </Link>
         </div>

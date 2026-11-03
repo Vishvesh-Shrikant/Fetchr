@@ -309,9 +309,6 @@ export async function deletePetAction(petId: string): Promise<PetActionResult> {
   if (!isOwner && !isOrgMember) {
     return { success: false, error: "Permission denied." };
   }
-  if (pet.status !== "INACTIVE") {
-    return { success: false, error: "Pet must be deactivated before deletion." };
-  }
 
   // Find linked QR and unlink
   const qr = await db.qrCode.findUnique({ where: { petId } });
