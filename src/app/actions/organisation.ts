@@ -4,6 +4,8 @@ import { db } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { hash } from "argon2";
+import { nanoid } from "nanoid";
 import { logActivity } from "@/lib/logger";
 
 export type OrgActionResult = {
@@ -118,6 +120,238 @@ export async function adoptionHandoffAction(petId: string, adopterEmail: string)
 
   revalidatePath("/dashboard");
   revalidatePath("/pets");
+  return { success: true };
+}
+
+// --- Organisation Member Management (ORG_ADMIN only) -------------------------
+
+const AddOrgMemberSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters.").trim(),
+  email: z.string().email("Please enter a valid login email.").toLowerCase().trim(),
+  phone: z.string().optional().or(z.literal("")),
+  password: z.string().min(8, "Password must be at least 8 characters."),
+});
+
+export async function addOrgMemberAction(
+  prevState: OrgActionResult | null,
+  formData: FormData
+): Promise<OrgActionResult> {
+  const session = await requireSession();
+
+  const currentUser = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, userType: true, role: true, organisationId: true },
+  });
+
+  if (
+    !currentUser ||
+    currentUser.userType !== "ORGANISATION_USER" ||
+    !currentUser.organisationId ||
+    currentUser.role !== "ORG_ADMIN"
+  ) {
+    return {
+      success: false,
+      error: "Only the admin who registered the organisation can add members.",
+    };
+  }
+
+  const raw = {
+    name: formData.get("name") as string,
+    email: formData.get("email") as string,
+    phone: (formData.get("phone") as string) || "",
+    password: formData.get("password") as string,
+  };
+
+  const parsed = AddOrgMemberSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0].message };
+  }
+
+  const d = parsed.data;
+
+  const existing = await db.user.findUnique({ where: { email: d.email } });
+  if (existing) {
+    return { success: false, error: "A user with this login email already exists." };
+  }
+
+  const passwordHash = await hash(d.password);
+  const memberId = nanoid();
+
+  await db.user.create({
+    data: {
+      id: memberId,
+      name: d.name,
+      email: d.email,
+      phone: d.phone ? d.phone.trim() : null,
+      passwordHash,
+      userType: "ORGANISATION_USER",
+      role: "ORG_STAFF",
+      organisationId: currentUser.organisationId,
+      isEmailVerified: true,
+    },
+  });
+
+  await logActivity(
+    "ADD_ORG_MEMBER",
+    { memberId, memberEmail: d.email, memberName: d.name },
+    currentUser.id
+  );
+
+  revalidatePath("/organisation");
+  return { success: true };
+}
+
+const UpdateOrgMemberSchema = z.object({
+  memberId: z.string().min(1, "Member ID is required."),
+  name: z.string().min(2, "Name must be at least 2 characters.").trim(),
+  email: z.string().email("Please enter a valid login email.").toLowerCase().trim(),
+  phone: z.string().optional().or(z.literal("")),
+  password: z.string().optional().or(z.literal("")),
+});
+
+export async function updateOrgMemberAction(
+  prevState: OrgActionResult | null,
+  formData: FormData
+): Promise<OrgActionResult> {
+  const session = await requireSession();
+
+  const currentUser = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, userType: true, role: true, organisationId: true },
+  });
+
+  if (
+    !currentUser ||
+    currentUser.userType !== "ORGANISATION_USER" ||
+    !currentUser.organisationId ||
+    currentUser.role !== "ORG_ADMIN"
+  ) {
+    return {
+      success: false,
+      error: "Only the admin who registered the organisation can edit members.",
+    };
+  }
+
+  const raw = {
+    memberId: formData.get("memberId") as string,
+    name: formData.get("name") as string,
+    email: formData.get("email") as string,
+    phone: (formData.get("phone") as string) || "",
+    password: (formData.get("password") as string) || "",
+  };
+
+  const parsed = UpdateOrgMemberSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0].message };
+  }
+
+  const d = parsed.data;
+  if (d.password && d.password.length < 8) {
+    return { success: false, error: "New password must be at least 8 characters." };
+  }
+
+  const target = await db.user.findUnique({
+    where: { id: d.memberId },
+    select: { id: true, email: true, name: true, role: true, organisationId: true },
+  });
+
+  if (!target || target.organisationId !== currentUser.organisationId) {
+    return { success: false, error: "Member not found in your organisation." };
+  }
+
+  if (d.email !== target.email) {
+    const emailTaken = await db.user.findUnique({ where: { email: d.email } });
+    if (emailTaken && emailTaken.id !== target.id) {
+      return { success: false, error: "A user with this login email already exists." };
+    }
+  }
+
+  const updateData: {
+    name: string;
+    email: string;
+    phone: string | null;
+    passwordHash?: string;
+    failedLoginAttempts?: number;
+    lockedUntil?: null;
+  } = {
+    name: d.name,
+    email: d.email,
+    phone: d.phone ? d.phone.trim() : null,
+  };
+
+  if (d.password) {
+    updateData.passwordHash = await hash(d.password);
+    updateData.failedLoginAttempts = 0;
+    updateData.lockedUntil = null;
+  }
+
+  await db.user.update({
+    where: { id: target.id },
+    data: updateData,
+  });
+
+  await logActivity(
+    "UPDATE_ORG_MEMBER",
+    { memberId: target.id, memberEmail: d.email, memberName: d.name, passwordUpdated: Boolean(d.password) },
+    currentUser.id
+  );
+
+  revalidatePath("/organisation");
+  return { success: true };
+}
+
+export async function removeOrgMemberAction(memberId: string): Promise<OrgActionResult> {
+  const session = await requireSession();
+
+  const currentUser = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, userType: true, role: true, organisationId: true },
+  });
+
+  if (
+    !currentUser ||
+    currentUser.userType !== "ORGANISATION_USER" ||
+    !currentUser.organisationId ||
+    currentUser.role !== "ORG_ADMIN"
+  ) {
+    return {
+      success: false,
+      error: "Only the admin who registered the organisation can remove members.",
+    };
+  }
+
+  if (memberId === currentUser.id) {
+    return { success: false, error: "You cannot remove your own admin account." };
+  }
+
+  const target = await db.user.findUnique({
+    where: { id: memberId },
+    select: { id: true, email: true, name: true, role: true, organisationId: true },
+  });
+
+  if (!target || target.organisationId !== currentUser.organisationId) {
+    return { success: false, error: "Member not found in your organisation." };
+  }
+
+  if (target.role === "ORG_ADMIN") {
+    return { success: false, error: "Cannot remove the organisation admin." };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.pet.updateMany({
+      where: { ownerId: memberId },
+      data: { ownerId: null },
+    });
+    await tx.user.delete({ where: { id: memberId } });
+  });
+
+  await logActivity(
+    "REMOVE_ORG_MEMBER",
+    { memberId, memberEmail: target.email, memberName: target.name },
+    currentUser.id
+  );
+
+  revalidatePath("/organisation");
   return { success: true };
 }
 

@@ -10,15 +10,11 @@ function VerifyEmailInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const [isPending, startTransition] = useTransition();
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [status, setStatus] = useState<"idle" | "success" | "error">(() => (token ? "idle" : "error"));
+  const [errorMessage, setErrorMessage] = useState(() => (token ? "" : "Missing verification token."));
 
   useEffect(() => {
-    if (!token) {
-      setStatus("error");
-      setErrorMessage("Missing verification token.");
-      return;
-    }
+    if (!token) return;
 
     startTransition(async () => {
       const res = await verifyEmailAction(token);

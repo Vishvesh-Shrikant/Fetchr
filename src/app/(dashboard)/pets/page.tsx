@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
+import type { Prisma, PetStatus } from "@prisma/client";
 import Link from "next/link";
 import { Plus, Search, PawPrint } from "lucide-react";
 import { formatDate } from "@/lib/utils";
@@ -35,7 +36,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
   const isOrg = session.userType === "ORGANISATION_USER" && session.organisationId;
 
   // Build query with filters
-  const whereClause: any = {};
+  const whereClause: Prisma.PetWhereInput = {};
   if (isOrg) {
     whereClause.organisationId = session.organisationId;
   } else {
@@ -43,7 +44,7 @@ export default async function PetsListPage({ searchParams }: PageProps) {
   }
 
   if (status) {
-    whereClause.status = status;
+    whereClause.status = status as PetStatus;
   }
   if (q) {
     whereClause.name = { contains: q, mode: "insensitive" };

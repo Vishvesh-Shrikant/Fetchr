@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { QrCode, ArrowLeft, Info, CheckCircle2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { PasscodeEditor } from "./PasscodeEditor";
 
 export default async function QRDetailsPage({ params }: { params: Promise<{ shortId: string }> }) {
   const { shortId } = await params;
@@ -49,9 +49,13 @@ export default async function QRDetailsPage({ params }: { params: Promise<{ shor
               <span className="text-gray-500 font-medium">Short ID</span>
               <span className="font-bold text-gray-900">{qr.shortId}</span>
             </div>
-            <div className="flex justify-between border-b pb-4">
+            <div className="flex justify-between items-center border-b pb-4">
               <span className="text-gray-500 font-medium">Passcode</span>
-              <span className="font-mono text-gray-900 bg-gray-100 px-2 py-1 rounded">{qr.passcode}</span>
+              <PasscodeEditor
+                qrId={qr.id}
+                initialPasscode={qr.passcode}
+                isAssigned={qr.petId !== null || qr.status === "ACTIVE"}
+              />
             </div>
             <div className="flex justify-between border-b pb-4">
               <span className="text-gray-500 font-medium">Status</span>

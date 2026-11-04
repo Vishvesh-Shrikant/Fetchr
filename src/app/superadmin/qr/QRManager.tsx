@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { generateQRTagsAction, lookupQRAction, bulkUpdateQRStatusAction } from "@/app/actions/admin";
+import {
+  generateQRTagsAction,
+  lookupQRAction,
+  bulkUpdateQRStatusAction,
+  deleteUnassignedQRTagsAction,
+  updateUnassignedQRPasscodeAction,
+  type GeneratedTagItem,
+} from "@/app/actions/admin";
 import * as XLSX from "xlsx";
 import QRCode from "qrcode";
 import {
@@ -18,6 +25,11 @@ import {
   CheckCircle2,
   Sparkles,
   Hash,
+  Trash2,
+  Pencil,
+  Check,
+  X,
+  Lock,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
@@ -30,8 +42,8 @@ interface QRTag {
   status: string;
   petId: string | null;
   s3Key: string;
-  createdAt: any;
-  pet?: any;
+  createdAt: Date | string;
+  pet?: unknown;
 }
 
 interface QRManagerProps {
@@ -64,6 +76,18 @@ const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs 
 
 export function QRManager({ recentTags, stats, organisations }: QRManagerProps) {
   const [activeTab, setActiveTab] = useState<Tab>("GENERATE");
+  const [isDeletingAllTop, startDeleteAllTop] = useTransition();
+  const router = useRouter();
+
+  const handleDeleteAllUnassignedTop = () => {
+    if (!window.confirm(`Are you sure you want to permanently delete all ${stats.unassigned} unassigned QR tags?`)) {
+      return;
+    }
+    startDeleteAllTop(async () => {
+      await deleteUnassignedQRTagsAction();
+      router.refresh();
+    });
+  };
 
   const tabs: { key: Tab; label: string; icon: typeof Factory }[] = [
     { key: "GENERATE", label: "Tag Factory", icon: Factory },
@@ -78,11 +102,33 @@ export function QRManager({ recentTags, stats, organisations }: QRManagerProps) 
         {Object.entries(stats).map(([key, val]) => {
           const meta = STAT_META[key] ?? { label: key, tint: "text-white" };
           return (
-            <div key={key} className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-sm">
-              <div className={`font-heading text-3xl font-extrabold sm:text-4xl ${meta.tint}`}>{val}</div>
-              <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-zinc-500 sm:text-sm">
-                {meta.label}
+            <div key={key} className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 shadow-sm">
+              <div>
+                <div className={`font-heading text-3xl font-extrabold sm:text-4xl ${meta.tint}`}>{val}</div>
+                <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-zinc-500 sm:text-sm">
+                  {meta.label}
+                </div>
               </div>
+              {key === "unassigned" && val > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a
+                    href="/api/qr/bulk-download?status=UNASSIGNED"
+                    id="mass-download-unassigned-top"
+                    className="inline-flex items-center gap-1.5 rounded-[3px] bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-600"
+                  >
+                    <Download size={13} /> Download All Unassigned (.zip)
+                  </a>
+                  <button
+                    type="button"
+                    id="delete-all-unassigned-top"
+                    onClick={handleDeleteAllUnassignedTop}
+                    disabled={isDeletingAllTop}
+                    className="inline-flex items-center gap-1.5 rounded-[3px] bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-60"
+                  >
+                    <Trash2 size={13} /> {isDeletingAllTop ? "Deleting..." : "Delete All Unassigned"}
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
@@ -231,7 +277,7 @@ function FactoryTab({ organisations }: { organisations: { id: string; name: stri
   const [materialKey, setMaterialKey] = useState<Material["key"]>("ACRYLIC");
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ success: boolean; error?: string; count?: number } | null>(null);
-  const [batch, setBatch] = useState<any[] | null>(null);
+  const [batch, setBatch] = useState<GeneratedTagItem[] | null>(null);
   const [sampleQrs, setSampleQrs] = useState<(string | null)[]>(() => Array(MAX_PREVIEW).fill(null));
 
   const material = MATERIALS.find((m) => m.key === materialKey)!;
@@ -253,7 +299,7 @@ function FactoryTab({ organisations }: { organisations: { id: string; name: stri
     };
   }, []);
 
-  const exportBatch = (tags: any[], qty: number) => {
+  const exportBatch = (tags: GeneratedTagItem[], qty: number) => {
     const data = tags.map((t) => ({
       ID: t.id,
       ShortID: t.shortId,
@@ -500,8 +546,24 @@ function FactoryTab({ organisations }: { organisations: { id: string; name: stri
 function TableTab({ recentTags }: { recentTags: QRTag[] }) {
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [editingPasscodeId, setEditingPasscodeId] = useState<string | null>(null);
+  const [draftPasscode, setDraftPasscode] = useState<string>("");
+  const [passcodeError, setPasscodeError] = useState<string | null>(null);
   const [isUpdating, startTransition] = useTransition();
   const router = useRouter();
+
+  const handleSavePasscode = (tagId: string) => {
+    setPasscodeError(null);
+    startTransition(async () => {
+      const res = await updateUnassignedQRPasscodeAction(tagId, draftPasscode);
+      if (!res.success) {
+        setPasscodeError(res.error || "Failed to update password.");
+      } else {
+        setEditingPasscodeId(null);
+        router.refresh();
+      }
+    });
+  };
 
   const filteredTags = useMemo(() => {
     if (filterStatus === "ALL") return recentTags;
@@ -528,6 +590,54 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
     startTransition(async () => {
       await bulkUpdateQRStatusAction(Array.from(selectedIds), status);
       setSelectedIds(new Set()); // clear selection after update
+      router.refresh();
+    });
+  };
+
+  const selectedUnassignedIds = useMemo(() => {
+    return filteredTags
+      .filter((t) => selectedIds.has(t.id) && t.status === "UNASSIGNED" && !t.petId)
+      .map((t) => t.id);
+  }, [filteredTags, selectedIds]);
+
+  const handleDeleteSelectedUnassigned = () => {
+    if (selectedUnassignedIds.length === 0) return;
+    if (
+      !window.confirm(
+        `Delete ${selectedUnassignedIds.length} selected unassigned QR tag(s)? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      await deleteUnassignedQRTagsAction(selectedUnassignedIds);
+      setSelectedIds(new Set());
+      router.refresh();
+    });
+  };
+
+  const handleDeleteSingleUnassigned = (tag: QRTag) => {
+    if (tag.status !== "UNASSIGNED" || tag.petId) return;
+    if (!window.confirm(`Delete unassigned QR tag ${tag.shortId}? This cannot be undone.`)) {
+      return;
+    }
+    startTransition(async () => {
+      await deleteUnassignedQRTagsAction([tag.id]);
+      const next = new Set(selectedIds);
+      next.delete(tag.id);
+      setSelectedIds(next);
+      router.refresh();
+    });
+  };
+
+  const handleDeleteAllUnassigned = () => {
+    if (!window.confirm("Are you sure you want to permanently delete ALL unassigned QR tags?")) {
+      return;
+    }
+    startTransition(async () => {
+      await deleteUnassignedQRTagsAction();
+      setSelectedIds(new Set());
+      router.refresh();
     });
   };
 
@@ -567,16 +677,51 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
             <option value="INACTIVE">Inactive</option>
           </select>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {selectedIds.size > 0 && (
-            <button
-              onClick={() => handleBulkUpdate("ACTIVE")}
-              disabled={isUpdating}
-              className="inline-flex h-9 items-center rounded-[3px] bg-brand-500 px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-70"
-            >
-              {isUpdating ? "Updating..." : `Mark ${selectedIds.size} as Active`}
-            </button>
+            <>
+              <button
+                onClick={() => handleBulkUpdate("ACTIVE")}
+                disabled={isUpdating}
+                className="inline-flex h-9 items-center rounded-[3px] bg-brand-500 px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-70"
+              >
+                {isUpdating ? "Updating..." : `Mark ${selectedIds.size} as Active`}
+              </button>
+              <a
+                href={`/api/qr/bulk-download?ids=${encodeURIComponent(Array.from(selectedIds).join(","))}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-brand-500 bg-brand-50 px-4 text-xs font-semibold text-brand-700 shadow-sm hover:bg-brand-100"
+              >
+                <Download size={14} /> Download Selected QRs ({selectedIds.size}) (.zip)
+              </a>
+              {selectedUnassignedIds.length > 0 && (
+                <button
+                  type="button"
+                  id="delete-selected-unassigned-btn"
+                  onClick={handleDeleteSelectedUnassigned}
+                  disabled={isUpdating}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-red-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-70"
+                >
+                  <Trash2 size={14} /> Delete Selected Unassigned ({selectedUnassignedIds.length})
+                </button>
+              )}
+            </>
           )}
+          <a
+            href="/api/qr/bulk-download?status=UNASSIGNED"
+            id="mass-download-unassigned-btn"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-brand-500 px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-600"
+          >
+            <Download size={14} /> Mass Download Unassigned QRs (.zip)
+          </a>
+          <button
+            type="button"
+            id="delete-all-unassigned-table-btn"
+            onClick={handleDeleteAllUnassigned}
+            disabled={isUpdating}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-red-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-70"
+          >
+            <Trash2 size={14} /> Delete All Unassigned
+          </button>
           <button
             onClick={downloadCSV}
             className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-zinc-300 bg-white px-4 text-xs font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50"
@@ -585,6 +730,12 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
           </button>
         </div>
       </div>
+
+      {passcodeError && (
+        <div className="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-6 py-2.5 text-xs font-semibold text-rose-700">
+          <AlertCircle size={14} /> {passcodeError}
+        </div>
+      )}
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
@@ -604,6 +755,7 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold">Image</th>
               <th className="px-4 py-3 font-semibold">Created</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -613,7 +765,13 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
                 className={`cursor-pointer transition-colors hover:bg-zinc-50 ${selectedIds.has(tag.id) ? "bg-brand-50/50" : ""}`}
                 onClick={(e) => {
                   const target = e.target as HTMLElement;
-                  if (target.tagName.toLowerCase() === "input" || target.tagName.toLowerCase() === "a") return;
+                  if (
+                    target.tagName.toLowerCase() === "input" ||
+                    target.tagName.toLowerCase() === "a" ||
+                    target.tagName.toLowerCase() === "button" ||
+                    target.closest("button")
+                  )
+                    return;
                   router.push(`/superadmin/qr/${tag.shortId}`);
                 }}
               >
@@ -627,31 +785,106 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
                   />
                 </td>
                 <td className="px-4 py-3 font-mono text-base font-bold tracking-widest text-zinc-900">{tag.shortId}</td>
-                <td className="px-4 py-3 font-mono text-zinc-500">{tag.passcode}</td>
+                <td className="px-4 py-3 font-mono text-zinc-700">
+                  {editingPasscodeId === tag.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={draftPasscode}
+                        onChange={(e) => setDraftPasscode(e.target.value)}
+                        maxLength={64}
+                        aria-label={`New password for ${tag.shortId}`}
+                        className="h-8 w-36 rounded-[3px] border border-zinc-300 bg-white px-2 font-mono text-xs text-zinc-900 focus:border-brand-500 focus:outline-none"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSavePasscode(tag.id)}
+                        disabled={isUpdating}
+                        className="inline-flex h-8 items-center gap-1 rounded-[3px] bg-brand-500 px-2.5 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+                      >
+                        <Check size={12} /> Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPasscodeId(null);
+                          setPasscodeError(null);
+                        }}
+                        disabled={isUpdating}
+                        className="inline-flex h-8 items-center rounded-[3px] border border-zinc-300 bg-white px-2 text-xs text-zinc-600 hover:bg-zinc-50"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <span>{tag.passcode}</span>
+                      {tag.petId === null && tag.status !== "ACTIVE" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingPasscodeId(tag.id);
+                            setDraftPasscode(tag.passcode);
+                            setPasscodeError(null);
+                          }}
+                          title="Change QR password (only allowed before assignment)"
+                          className="inline-flex items-center gap-1 rounded-[3px] border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                        >
+                          <Pencil size={11} /> Edit
+                        </button>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-zinc-500"
+                          title="Password cannot be changed once the QR tag is assigned."
+                        >
+                          <Lock size={10} /> Locked
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <span className={`${pill} ${STATUS_CHIP[tag.status] ?? STATUS_CHIP.INACTIVE}`}>{tag.status}</span>
                 </td>
                 <td className="px-4 py-3 text-xs">
-                  {tag.s3Key ? (
+                  <div className="flex items-center gap-3">
                     <a
-                      href={tag.s3Key}
-                      download={`${tag.shortId}.svg`}
-                      target="_blank"
-                      rel="noreferrer"
+                      href={`/api/qr/download?shortId=${tag.shortId}&name=${tag.shortId}`}
+                      download={`QR_${tag.shortId}.png`}
                       className="font-semibold text-brand-600 underline underline-offset-2"
                     >
-                      Download QR
+                      Download PNG
                     </a>
-                  ) : (
-                    "—"
-                  )}
+                    <a
+                      href={`/api/qr/download?shortId=${tag.shortId}&name=${tag.shortId}&format=svg`}
+                      download={`QR_${tag.shortId}.svg`}
+                      className="font-semibold text-zinc-600 underline underline-offset-2 hover:text-zinc-900"
+                    >
+                      SVG
+                    </a>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-xs text-zinc-500">{formatDate(tag.createdAt)}</td>
+                <td className="px-4 py-3 text-right text-xs">
+                  {tag.status === "UNASSIGNED" && !tag.petId ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSingleUnassigned(tag)}
+                      disabled={isUpdating}
+                      className="inline-flex items-center gap-1 rounded-[3px] bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      <Trash2 size={12} /> Delete
+                    </button>
+                  ) : (
+                    <span className="text-zinc-400">—</span>
+                  )}
+                </td>
               </tr>
             ))}
             {filteredTags.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-zinc-500">
+                <td colSpan={7} className="py-10 text-center text-zinc-500">
                   No tags found.
                 </td>
               </tr>
@@ -668,16 +901,44 @@ function TableTab({ recentTags }: { recentTags: QRTag[] }) {
 function ScanTab() {
   const [shortId, setShortId] = useState("");
   const [isPending, startTransition] = useTransition();
-  const [result, setResult] = useState<{ success: boolean; error?: string; qr?: any } | null>(null);
+  const [result, setResult] = useState<{
+    success: boolean;
+    error?: string;
+    qr?: { id: string; shortId: string; passcode: string; status: string; petId: string | null };
+  } | null>(null);
+  const [editingScanPasscode, setEditingScanPasscode] = useState(false);
+  const [scanDraftPasscode, setScanDraftPasscode] = useState("");
+  const [scanPasscodeError, setScanPasscodeError] = useState<string | null>(null);
+  const router = useRouter();
 
   const handleScan = (e: React.FormEvent) => {
     e.preventDefault();
     if (!shortId || shortId.length !== 6) return;
 
+    setEditingScanPasscode(false);
+    setScanPasscodeError(null);
     startTransition(async () => {
       const res = await lookupQRAction(shortId.toUpperCase());
       setResult(res);
       setShortId(""); // clear input for next scan
+    });
+  };
+
+  const handleSaveScanPasscode = () => {
+    if (!result?.qr) return;
+    setScanPasscodeError(null);
+    startTransition(async () => {
+      const res = await updateUnassignedQRPasscodeAction(result.qr!.id, scanDraftPasscode);
+      if (!res.success) {
+        setScanPasscodeError(res.error || "Failed to update password.");
+      } else {
+        setResult({
+          ...result,
+          qr: { ...result.qr!, passcode: res.passcode || scanDraftPasscode.trim() },
+        });
+        setEditingScanPasscode(false);
+        router.refresh();
+      }
     });
   };
 
@@ -724,12 +985,69 @@ function ScanTab() {
             <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
               Passcode for {result.qr.shortId}
             </div>
-            <div className="mb-6 break-all font-mono text-5xl font-black tracking-widest text-zinc-900 sm:text-6xl">
+            <div className="mb-4 break-all font-mono text-5xl font-black tracking-widest text-zinc-900 sm:text-6xl">
               {result.qr.passcode}
             </div>
-            <span className={`${pill} ${STATUS_CHIP[result.qr.status] ?? STATUS_CHIP.INACTIVE}`}>
-              Status: {result.qr.status}
-            </span>
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <span className={`${pill} ${STATUS_CHIP[result.qr.status] ?? STATUS_CHIP.INACTIVE}`}>
+                Status: {result.qr.status}
+              </span>
+              {result.qr.petId === null && result.qr.status !== "ACTIVE" ? (
+                !editingScanPasscode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScanDraftPasscode(result.qr!.passcode);
+                      setScanPasscodeError(null);
+                      setEditingScanPasscode(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-[3px] border border-zinc-300 bg-white px-3 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <Pencil size={12} /> Change Password
+                  </button>
+                )
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-500">
+                  <Lock size={12} /> Password Locked (Assigned)
+                </span>
+              )}
+            </div>
+            {editingScanPasscode && (
+              <div className="mt-3 flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={scanDraftPasscode}
+                    onChange={(e) => setScanDraftPasscode(e.target.value)}
+                    maxLength={64}
+                    className="h-9 w-44 rounded-[3px] border border-zinc-300 px-3 font-mono text-sm text-zinc-900 focus:border-brand-500 focus:outline-none"
+                    placeholder="New password"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveScanPasscode}
+                    disabled={isPending}
+                    className="inline-flex h-9 items-center gap-1 rounded-[3px] bg-brand-500 px-3 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+                  >
+                    <Check size={14} /> Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingScanPasscode(false);
+                      setScanPasscodeError(null);
+                    }}
+                    className="inline-flex h-9 items-center rounded-[3px] border border-zinc-300 bg-white px-2.5 text-xs text-zinc-600 hover:bg-zinc-50"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                {scanPasscodeError && (
+                  <p className="text-xs font-semibold text-rose-600">{scanPasscodeError}</p>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center text-zinc-400">

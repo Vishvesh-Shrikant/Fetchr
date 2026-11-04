@@ -3,7 +3,6 @@
 import { db } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { logActivity } from "@/lib/logger";
 
@@ -15,14 +14,14 @@ export type QRLinkResult = {
 
 const LinkQRSchema = z.object({
   shortId: z.string().length(6, "Short ID must be exactly 6 characters").toUpperCase(),
-  passcode: z.string().length(8, "Passcode must be exactly 8 characters"),
+  passcode: z.string().min(4, "Passcode must be at least 4 characters").max(64, "Passcode is too long"),
 });
 
 export async function validateQRAction(
   prevState: QRLinkResult | null,
   formData: FormData
 ): Promise<QRLinkResult> {
-  const session = await requireSession();
+  await requireSession();
 
   const shortId = ((formData.get("shortId") as string) || "").trim().toUpperCase();
   const passcode = ((formData.get("passcode") as string) || "").trim();
@@ -43,7 +42,7 @@ export async function validateQRAction(
     return { success: false, error: "Invalid Short ID or Passcode" };
   }
 
-  if (qrCode.status !== "UNASSIGNED") {
+  if (qrCode.petId !== null) {
     return { success: false, error: "This QR tag is already linked to a pet." };
   }
 
@@ -65,7 +64,7 @@ export async function assignQRToPetAction(qrId: string, petId: string): Promise<
     return { success: false, error: "Invalid QR or Pet" };
   }
 
-  if (qrCode.status !== "UNASSIGNED") {
+  if (qrCode.petId !== null) {
     return { success: false, error: "QR tag is already linked." };
   }
 

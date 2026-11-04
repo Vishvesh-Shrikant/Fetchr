@@ -5,7 +5,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { nanoid } from "nanoid";
 import { generateShortId } from "@/lib/utils";
-import QRCode from "qrcode";
+import { generateBrandedQrSvg } from "@/lib/qr-card";
 import { uploadToS3 } from "@/lib/s3";
 import { logActivity } from "@/lib/logger";
 
@@ -21,10 +21,21 @@ function generatePasscode(length: number = 8) {
   return Array.from(array, (byte) => chars[byte % chars.length]).join("");
 }
 
+export type GeneratedTagItem = {
+  id: string;
+  shortId: string;
+  passcode: string;
+  code: string;
+  s3Key: string;
+  status: "UNASSIGNED";
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export async function generateQRTagsAction(
   count: number,
   meta?: { organisationId?: string | null; material?: string },
-): Promise<AdminActionResult & { count?: number, tags?: any[] }> {
+): Promise<AdminActionResult & { count?: number; tags?: GeneratedTagItem[] }> {
   await requireSuperAdmin();
 
   if (count < 1 || count > 1000) {
@@ -62,22 +73,8 @@ export async function generateQRTagsAction(
     const passcode = generatePasscode(8);
     const code = nanoid();
     
-    const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
-    let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
-    
-    // Expand SVG viewBox and capture dimensions, then inject a full white background + text label
-    let svgWidth = 37;
-    let svgHeight = 37;
-    svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
-      svgWidth = parseInt(w);
-      svgHeight = parseInt(h);
-      const newH = svgHeight + 8;
-      return `viewBox="0 0 ${w} ${newH}"`;
-    });
-    // Inject full white background rect covering the entire expanded canvas
-    svg = svg.replace(/(<svg[^>]*>)/i, `$1<rect width="100%" height="100%" fill="#ffffff"/>`);
-    // Append shortId text before </svg>
-    svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="monospace, sans-serif" font-size="4.5" font-weight="bold" fill="#000000">${shortId}</text></svg>`);
+    const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}`;
+    const svg = await generateBrandedQrSvg(shortId, url);
     
     const s3Key = `qrcodes/${shortId}.svg`;
     const buffer = Buffer.from(svg);
@@ -132,4 +129,73 @@ export async function bulkUpdateQRStatusAction(qrIds: string[], status: "ACTIVE"
 
   revalidatePath("/superadmin/qr");
   return { success: true };
+}
+
+export async function deleteUnassignedQRTagsAction(
+  qrIds?: string[]
+): Promise<AdminActionResult & { deletedCount?: number }> {
+  await requireSuperAdmin();
+
+  const whereClause =
+    qrIds && qrIds.length > 0
+      ? { id: { in: qrIds }, petId: null, status: "UNASSIGNED" as const }
+      : { petId: null, status: "UNASSIGNED" as const };
+
+  const result = await db.qrCode.deleteMany({
+    where: whereClause,
+  });
+
+  await logActivity("DELETE_UNASSIGNED_QR_TAGS", {
+    deletedCount: result.count,
+    mode: qrIds && qrIds.length > 0 ? "SELECTED" : "ALL_UNASSIGNED",
+  });
+
+  revalidatePath("/superadmin/qr");
+  revalidatePath("/superadmin");
+  return { success: true, deletedCount: result.count };
+}
+
+export async function updateUnassignedQRPasscodeAction(
+  qrId: string,
+  newPasscode: string
+): Promise<AdminActionResult & { passcode?: string }> {
+  await requireSuperAdmin();
+
+  const trimmed = (newPasscode || "").trim();
+  if (trimmed.length < 4 || trimmed.length > 64) {
+    return {
+      success: false,
+      error: "Password must be between 4 and 64 characters.",
+    };
+  }
+
+  const qr = await db.qrCode.findUnique({
+    where: { id: qrId },
+    select: { id: true, shortId: true, petId: true, status: true },
+  });
+
+  if (!qr) {
+    return { success: false, error: "QR Tag not found." };
+  }
+
+  if (qr.petId !== null || qr.status === "ACTIVE") {
+    return {
+      success: false,
+      error: "Password cannot be changed once the QR tag is assigned.",
+    };
+  }
+
+  await db.qrCode.update({
+    where: { id: qr.id },
+    data: { passcode: trimmed },
+  });
+
+  await logActivity("UPDATE_QR_PASSCODE", {
+    qrId: qr.id,
+    shortId: qr.shortId,
+  });
+
+  revalidatePath("/superadmin/qr");
+  revalidatePath(`/superadmin/qr/${qr.shortId}`);
+  return { success: true, passcode: trimmed };
 }

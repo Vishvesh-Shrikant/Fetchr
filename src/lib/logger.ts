@@ -1,7 +1,12 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "./prisma";
 import { getSession } from "./auth";
 
-export async function logActivity(action: string, details?: any, explicitUserId?: string) {
+export async function logActivity(
+  action: string,
+  details?: Prisma.InputJsonValue,
+  explicitUserId?: string
+) {
   try {
     const session = await getSession();
     

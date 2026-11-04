@@ -1,4 +1,5 @@
 import { db } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import {
@@ -90,8 +91,13 @@ export default async function PublicPetProfile({ params }: { params: Promise<{ s
 
   if (!qr) return notFound();
 
-  if (!qr.pet || qr.status === "UNASSIGNED" || qr.status === "PENDING_PRINT") {
-    redirect(`/link-qr?tag=${shortId}`);
+  if (!qr.pet) {
+    const session = await getSession();
+    const linkUrl = `/link-qr?tag=${qr.shortId}`;
+    if (!session) {
+      redirect(`/auth/login?callbackUrl=${encodeURIComponent(linkUrl)}`);
+    }
+    redirect(linkUrl);
   }
 
   const pet = qr.pet;

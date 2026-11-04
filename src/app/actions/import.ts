@@ -2,10 +2,11 @@
 
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/prisma";
+import type { AnimalType, PetGender, PetStatus, QrStatus } from "@prisma/client";
 import * as XLSX from "xlsx";
 import { revalidatePath } from "next/cache";
 import { nanoid } from "nanoid";
-import QRCode from "qrcode";
+import { generateBrandedQrSvg } from "@/lib/qr-card";
 import { uploadToS3 } from "@/lib/s3";
 
 export async function bulkImportPets(formData: FormData) {
@@ -30,7 +31,7 @@ export async function bulkImportPets(formData: FormData) {
     const worksheet = workbook.Sheets[firstSheetName];
     
     // Convert to JSON
-    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+    const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet);
 
     if (jsonData.length === 0) {
       return { success: false, error: "File is empty or invalid format." };
@@ -40,7 +41,7 @@ export async function bulkImportPets(formData: FormData) {
       return { success: false, error: "Maximum 500 pets can be imported at once." };
     }
 
-    const petsData = jsonData.map((row: any) => {
+    const petsData = jsonData.map((row) => {
       // Map row keys to our schema. Ensure you handle missing fields
       const gender = String(row.Gender || "UNKNOWN").toUpperCase();
       const validGenders = ["MALE", "FEMALE", "UNKNOWN"];
@@ -50,35 +51,31 @@ export async function bulkImportPets(formData: FormData) {
       return {
         id: nanoid(),
         name: String(row.Name || "Unknown Pet"),
-        animalType: validTypes.includes(rawType) ? (rawType as any) : "DOG",
-        gender: validGenders.includes(gender) ? (gender as any) : "UNKNOWN",
+        animalType: (validTypes.includes(rawType) ? rawType : "DOG") as AnimalType,
+        gender: (validGenders.includes(gender) ? gender : "UNKNOWN") as PetGender,
         approxAge: row.Age ? String(row.Age) : null,
         usualArea: row.Area ? String(row.Area) : null,
-        status: "ACTIVE" as any,
+        status: "ACTIVE" as PetStatus,
         publicId: nanoid(12),
         organisationId: session.organisationId,
       };
     });
 
-    const qrsData: any[] = [];
+    const qrsData: {
+      petId: string;
+      shortId: string;
+      code: string;
+      passcode: string;
+      s3Key: string;
+      status: QrStatus;
+    }[] = [];
     for (const pet of petsData) {
       const shortId = nanoid(6).toUpperCase();
       const code = nanoid();
       const passcode = nanoid(6).toUpperCase();
 
-      const url = `${process.env.PUBLIC_APP_URL || "http://localhost:3000"}/tag/${shortId}`;
-      let svg = await QRCode.toString(url, { type: "svg", margin: 2 });
-      
-      let svgWidth = 37;
-      let svgHeight = 37;
-      svg = svg.replace(/viewBox="0 0 (\d+) (\d+)"/, (match, w, h) => {
-        svgWidth = parseInt(w);
-        svgHeight = parseInt(h);
-        const newH = svgHeight + 8;
-        return `viewBox="0 0 ${w} ${newH}"`;
-      });
-      svg = svg.replace(/(<svg[^>]*>)/i, `$1<rect width="100%" height="100%" fill="#ffffff"/>`);
-      svg = svg.replace("</svg>", `<text x="50%" y="95%" dominant-baseline="middle" text-anchor="middle" font-family="monospace, sans-serif" font-size="4.5" font-weight="bold" fill="#000000">${shortId}</text></svg>`);
+      const baseUrl = process.env.PUBLIC_APP_URL || "http://localhost:3000";
+      const svg = await generateBrandedQrSvg(shortId, baseUrl);
       
       const s3Key = `qrcodes/${shortId}.svg`;
       const buffer = Buffer.from(svg);
@@ -90,7 +87,7 @@ export async function bulkImportPets(formData: FormData) {
         code,
         passcode,
         s3Key: s3Url,
-        status: "PENDING_PRINT" as any,
+        status: "ACTIVE" as QrStatus,
       });
     }
 
@@ -112,8 +109,11 @@ export async function bulkImportPets(formData: FormData) {
     revalidatePath("/dashboard");
 
     return { success: true, count: result.count };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Bulk import error:", error);
-    return { success: false, error: error.message || "Failed to process the import file." };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to process the import file.",
+    };
   }
 }

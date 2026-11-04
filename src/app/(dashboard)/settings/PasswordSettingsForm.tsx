@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { updatePasswordAction } from "@/app/actions/user";
 import { Save, CheckCircle2, AlertCircle } from "lucide-react";
 import { type ActionResult } from "@/app/actions/auth";
@@ -14,9 +14,11 @@ export function PasswordSettingsForm() {
   const formRef = useRef<HTMLFormElement>(null);
 
   // Clear form on success
-  if (state?.success && formRef.current) {
-    formRef.current.reset();
-  }
+  useEffect(() => {
+    if (state?.success) {
+      formRef.current?.reset();
+    }
+  }, [state]);
 
   return (
     <form ref={formRef} action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>

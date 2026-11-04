@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
           Forgot Password
         </h1>
         <p style={{ color: "var(--color-text-muted)" }}>
-          Enter your email address and we'll send you a link to reset your password.
+          Enter your email address and we&apos;ll send you a link to reset your password.
         </p>
       </div>
 
@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
           <CheckCircle2 size={32} style={{ margin: "0 auto 1rem" }} />
           <h3 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "0.5rem" }}>Check your email</h3>
           <p style={{ fontSize: "0.875rem" }}>
-            If an account exists for that email, we've sent instructions to reset your password.
+            If an account exists for that email, we&apos;ve sent instructions to reset your password.
           </p>
           <div style={{ marginTop: "1.5rem" }}>
             <Link href="/auth/login" className="btn btn-primary" style={{ width: "100%", justifyContent: "center" }}>

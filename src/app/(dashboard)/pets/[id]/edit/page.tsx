@@ -26,9 +26,9 @@ export default async function EditPetPage({ params }: Props) {
   }
 
   // Formatting dates for input fields (YYYY-MM-DD)
-  const toDateString = (d: any) => {
+  const toDateString = (d: Date | string | { epochMilliseconds?: number } | null | undefined) => {
     if (!d) return undefined;
-    if (d.epochMilliseconds) {
+    if (typeof d === "object" && "epochMilliseconds" in d && d.epochMilliseconds) {
       return new Date(d.epochMilliseconds).toISOString().split("T")[0];
     }
     return new Date(d as string | Date).toISOString().split("T")[0];

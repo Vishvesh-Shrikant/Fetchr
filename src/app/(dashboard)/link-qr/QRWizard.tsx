@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition, useEffect } from "react";
-import { validateQRAction, assignQRToPetAction } from "@/app/actions/qr";
+import { useActionState, useState, useTransition } from "react";
+import { validateQRAction, assignQRToPetAction, type QRLinkResult } from "@/app/actions/qr";
 import Link from "next/link";
 import { QrCode, ArrowRight, CheckCircle2, PawPrint } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -17,24 +17,26 @@ interface QRWizardProps {
   initialTag?: string;
 }
 
-const initialValidateState = { success: false, error: "" };
+const initialValidateState: QRLinkResult = { success: false, error: "" };
 
 export function QRWizard({ pets, initialTag }: QRWizardProps) {
   const router = useRouter();
-  const [validateState, validateAction, isValidating] = useActionState(validateQRAction, initialValidateState);
-  
   const [step, setStep] = useState(1);
   const [qrId, setQrId] = useState<string | null>(null);
   const [isAssigning, startAssigning] = useTransition();
   const [assignError, setAssignError] = useState<string | null>(null);
 
-  useEffect(() => {
-    // If validation succeeds, move to step 2 automatically
-    if (validateState.success && validateState.qrId && step === 1) {
-      setQrId(validateState.qrId);
-      setStep(2);
-    }
-  }, [validateState, step]);
+  const [validateState, validateAction, isValidating] = useActionState(
+    async (prev: QRLinkResult | null, formData: FormData) => {
+      const res = await validateQRAction(prev, formData);
+      if (res.success && res.qrId) {
+        setQrId(res.qrId);
+        setStep(2);
+      }
+      return res;
+    },
+    initialValidateState
+  );
 
   const handleAssign = (petId: string) => {
     if (!qrId) return;
@@ -94,7 +96,7 @@ export function QRWizard({ pets, initialTag }: QRWizardProps) {
             
             <div className="form-group">
               <label htmlFor="passcode" className="form-label">Passcode</label>
-              <input type="text" id="passcode" name="passcode" className="form-input mono" placeholder="e.g. 12345678" maxLength={8} required style={{ fontSize: "1.25rem", textAlign: "center", letterSpacing: "0.2em" }} />
+              <input type="text" id="passcode" name="passcode" className="form-input mono" placeholder="Enter tag password / passcode" maxLength={64} required style={{ fontSize: "1.25rem", textAlign: "center", letterSpacing: "0.15em" }} />
             </div>
 
             {validateState.error && (

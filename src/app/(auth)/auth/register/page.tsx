@@ -39,6 +39,8 @@ function RegisterInner() {
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
           border: "1px solid var(--color-border-strong)",
+          borderRadius: "4px",
+          overflow: "hidden",
           marginBottom: "1.75rem",
         }}
       >
@@ -98,6 +100,7 @@ function RegisterInner() {
             padding: "0.875rem 1rem",
             backgroundColor: "var(--color-danger-bg)",
             border: "1px solid #fecaca",
+            borderRadius: "4px",
             marginBottom: "1.5rem",
             fontSize: "0.875rem",
             color: "var(--color-danger)",
@@ -162,7 +165,7 @@ function RegisterInner() {
       {activeTab === "organisation" && (
         <form action={orgAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
-          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", padding: "0.75rem", backgroundColor: "var(--color-bg)", border: "1px solid var(--color-border)" }}>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", padding: "0.75rem", backgroundColor: "var(--color-bg)", border: "1px solid var(--color-border)", borderRadius: "4px" }}>
             Your organisation will be reviewed and verified by our team before full access is granted.
           </p>
 

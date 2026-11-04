@@ -45,7 +45,11 @@ export function ReportFoundForm({ petId, petName, onClose, autoLocate }: Props) 
   };
 
   useEffect(() => {
-    if (autoLocate) locate();
+    if (!autoLocate) return;
+    const timer = window.setTimeout(() => {
+      locate();
+    }, 0);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

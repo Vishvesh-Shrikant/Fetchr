@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useTransition } from "react";
 import Link from "next/link";
-import { MoreVertical, Eye, Pencil, QrCode, Trash2, AlertTriangle, MapPin, MapPinOff, PowerOff, Loader2 } from "lucide-react";
+import { MoreVertical, Eye, Pencil, QrCode, Trash2, MapPin, MapPinOff, PowerOff, Loader2 } from "lucide-react";
 import { toggleLostStatusAction, deactivatePetAction, deletePetAction } from "@/app/actions/pets";
 import { useRouter } from "next/navigation";
 
@@ -10,11 +10,11 @@ interface Props {
   petId: string;
   petName: string;
   petStatus: string;
-  publicId: string;
+  publicId?: string;
   shortId?: string;
 }
 
-export function PetActionsDropdown({ petId, petName, petStatus, publicId, shortId }: Props) {
+export function PetActionsDropdown({ petId, petName, petStatus, shortId }: Props) {
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPending, startTransition] = useTransition();

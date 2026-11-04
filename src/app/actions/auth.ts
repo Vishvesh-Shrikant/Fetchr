@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/prisma";
-import { signJWT, verifyJWT, type JWTPayload } from "@/lib/auth";
+import { signJWT, type JWTPayload } from "@/lib/auth";
 import { hash, verify as verifyHash } from "argon2";
 import { z } from "zod";
 import { nanoid } from "nanoid";

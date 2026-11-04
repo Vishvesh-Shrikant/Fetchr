@@ -24,8 +24,11 @@ import {
   ClipboardList,
   BadgeCheck,
   ShieldCheck,
+  LogOut,
+  Users,
 } from "lucide-react";
 import { adoptionHandoffAction } from "@/app/actions/organisation";
+import { logoutAction } from "@/app/actions/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 /* ───────────────────────── Types (serialised from the server page) ───────────────────────── */
@@ -150,7 +153,14 @@ export function NgoPortal({ orgName, kpis, pets, totalPets, handoffs }: Props) {
             <h1 className="font-heading text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl">{orgName}</h1>
             <p className="text-sm text-zinc-500">Track every rescue from intake to forever home.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/organisation"
+              id="ngo-manage-team"
+              className="inline-flex h-11 items-center gap-2 rounded-[3px] border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+            >
+              <Users size={16} /> Team &amp; Settings
+            </Link>
             <Link
               href="/pets/import"
               id="pets-bulk-import"
@@ -165,6 +175,15 @@ export function NgoPortal({ orgName, kpis, pets, totalPets, handoffs }: Props) {
             >
               <Plus size={16} /> Add Pet
             </Link>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                id="dashboard-logout-btn"
+                className="inline-flex h-11 items-center gap-2 rounded-[3px] border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              >
+                <LogOut size={16} /> Log out
+              </button>
+            </form>
           </div>
         </div>
 

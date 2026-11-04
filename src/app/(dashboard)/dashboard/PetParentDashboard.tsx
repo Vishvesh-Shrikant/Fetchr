@@ -9,7 +9,6 @@ import {
   Plus,
   QrCode,
   ShieldCheck,
-  ShieldOff,
   Syringe,
   Bug,
   Radio,
@@ -22,8 +21,10 @@ import {
   Clock,
   MapPin,
   Loader2,
+  LogOut,
 } from "lucide-react";
 import { toggleLostStatusAction } from "@/app/actions/pets";
+import { logoutAction } from "@/app/actions/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 /* ───────────────────────── Types (serialised from the server page) ───────────────────────── */
@@ -104,7 +105,7 @@ const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs 
 
 /* ───────────────────────── Component ───────────────────────── */
 
-export function PetParentDashboard({ userName, pets, stats, appUrl }: Props) {
+export function PetParentDashboard({ userName, pets, stats }: Props) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState(pets[0]?.id ?? "");
   const [isPending, startTransition] = useTransition();
@@ -497,7 +498,7 @@ export function PetParentDashboard({ userName, pets, stats, appUrl }: Props) {
 
 /* ───────────────────────── Layout pieces ───────────────────────── */
 
-function Shell({ lost, children }: { lost: boolean; children: React.ReactNode }) {
+function Shell({ children }: { lost?: boolean; children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen bg-white font-sans text-zinc-900">
       <div className="relative mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</div>
@@ -515,13 +516,24 @@ function Header({ userName }: { userName: string }) {
         </h1>
         <p className="text-sm text-zinc-500">Overview of all your pets and QR tags.</p>
       </div>
-      <Link
-        href="/pets/new"
-        id="dashboard-add-pet"
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] bg-brand-500 px-6 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-600"
-      >
-        <Plus size={16} /> Add Pet
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/pets/new"
+          id="dashboard-add-pet"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[3px] bg-brand-500 px-6 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-600 sm:flex-initial"
+        >
+          <Plus size={16} /> Add Pet
+        </Link>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            id="dashboard-logout-btn"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-[3px] border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+          >
+            <LogOut size={16} /> Log out
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

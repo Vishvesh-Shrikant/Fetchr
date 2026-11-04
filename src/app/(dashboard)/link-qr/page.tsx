@@ -9,19 +9,18 @@ export const metadata: Metadata = {
 };
 
 export default async function LinkQRPage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
+  const { tag } = await searchParams;
   const session = await getSession();
-  if (!session) redirect("/auth/login");
-
-  if (session.userType === "ORGANISATION_USER") {
-    // NGOs do not link QRs manually, they are generated automatically
-    redirect("/pets");
+  if (!session) {
+    const callbackUrl = tag ? `/link-qr?tag=${encodeURIComponent(tag)}` : "/link-qr";
+    redirect(`/auth/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
   }
 
-  const { tag } = await searchParams;
+  const isOrg = session.userType === "ORGANISATION_USER" && session.organisationId;
 
   // Fetch user's active pets to offer as link options
   const pets = await db.pet.findMany({
-    where: { ownerId: session.userId },
+    where: isOrg ? { organisationId: session.organisationId } : { ownerId: session.userId },
     select: { id: true, name: true, photoS3Key: true },
     orderBy: { createdAt: "desc" },
   });

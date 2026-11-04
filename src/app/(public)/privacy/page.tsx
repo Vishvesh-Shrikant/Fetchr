@@ -7,7 +7,7 @@ export default function PrivacyPolicyPage() {
         <h2 style={{ marginTop: "2rem", marginBottom: "1rem" }}>1. Data Collection</h2>
         <p>We collect only the essential information needed to keep your pets safe and manage your QR tags efficiently.</p>
         <h2 style={{ marginTop: "2rem", marginBottom: "1rem" }}>2. Data Usage</h2>
-        <p>Your contact information is only shared when a finder scans your pet's lost tag.</p>
+        <p>Your contact information is only shared when a finder scans your pet&apos;s lost tag.</p>
         <h2 style={{ marginTop: "2rem", marginBottom: "1rem" }}>3. Data Protection</h2>
         <p>We use industry standard security to keep your information safe.</p>
       </div>

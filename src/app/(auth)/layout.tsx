@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { PawPrint } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Login & Register",
@@ -10,47 +8,64 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ minHeight: "100vh", display: "flex" }}>
-      {/* ── Left: Form panel ───────────────────────────────────────────── */}
+    <div className="auth-layout-root" style={{ minHeight: "100vh", display: "flex", backgroundColor: "var(--color-surface)" }}>
+      {/* ── Left: Form panel (2/3 on large screens, 100% on mobile) ──────── */}
       <div
+        className="auth-form-panel"
         style={{
-          flex: "0 0 auto",
-          width: "min(480px, 100%)",
+          width: "66.666667%",
+          minHeight: "100vh",
           display: "flex",
           flexDirection: "column",
+          alignItems: "center",
           justifyContent: "center",
-          padding: "3rem 2.5rem",
+          padding: "3rem 2rem",
           backgroundColor: "var(--color-surface)",
-          borderRight: "1px solid var(--color-border)",
-          overflowY: "auto",
         }}
       >
-
-        {children}
+        <div
+          style={{
+            width: "100%",
+            maxWidth: "560px",
+            backgroundColor: "#ffffff",
+            border: "1px solid var(--color-border)",
+            borderRadius: "0.5rem",
+            padding: "2.5rem",
+            boxShadow: "var(--shadow-card)",
+          }}
+          className="auth-form-card"
+        >
+          {children}
+        </div>
       </div>
 
-      {/* ── Right: Visual panel ─────────────────────────────────────────── */}
+      {/* ── Right: Fixed Brand panel (1/3 on large screens) ─────────────── */}
       <div
         style={{
-          flex: 1,
+          position: "fixed",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: "33.333333%",
+          height: "100vh",
           backgroundColor: "var(--color-primary)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          padding: "3rem",
-          position: "relative",
+          padding: "2.5rem",
           overflow: "hidden",
+          zIndex: 10,
         }}
         className="auth-visual-panel"
       >
-        <div style={{ position: "relative", textAlign: "center", maxWidth: 420 }}>
+        <div style={{ position: "relative", textAlign: "center", maxWidth: 360, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
           <div style={{ marginBottom: "2rem", display: "flex", justifyContent: "center" }}>
             <Image
               src="/images/Fetchr-White.png"
               alt="Fetchr Logo White"
-              width={120}
-              height={36}
+              width={160}
+              height={48}
               style={{ width: "auto", height: "auto", objectFit: "contain", filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.1))" }}
               priority
             />
@@ -70,13 +85,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Fetchr connects a simple QR tag to a complete digital identity for your pet — medical history,
             owner contacts, and real-time lost alerts.
           </p>
-
         </div>
       </div>
 
       <style>{`
         @media (max-width: 768px) {
           .auth-visual-panel { display: none !important; }
+          .auth-form-panel { width: 100% !important; padding: 1.5rem 1rem !important; }
+          .auth-form-card { padding: 1.5rem !important; }
         }
       `}</style>
     </div>

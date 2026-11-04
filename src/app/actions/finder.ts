@@ -88,7 +88,7 @@ export async function submitFinderReportAction(petId: string, formData: FormData
     revalidatePath("/dashboard");
     revalidatePath(`/pets/${petId}`);
     return { success: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Failed to submit finder report:", err);
     return { success: false, error: "Failed to submit report." };
   }

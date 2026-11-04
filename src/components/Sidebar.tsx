@@ -86,7 +86,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
     .toUpperCase()
     .slice(0, 2);
 
-  const SidebarContent = () => (
+  const sidebarContent = (
     <>
       {/* Logo */}
       <div
@@ -173,29 +173,46 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           padding: "1rem 1.25rem",
           borderTop: "1px solid var(--sidebar-border)",
           display: "flex",
-          alignItems: "center",
+          flexDirection: "column",
           gap: "0.75rem",
         }}
       >
-        <Avatar className="h-9 w-9">
-          <AvatarFallback className="bg-indigo-100 text-indigo-700">{initials}</AvatarFallback>
-        </Avatar>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--sidebar-text-active)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {userName}
-          </p>
-          <p style={{ fontSize: "0.75rem", color: "var(--sidebar-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {userEmail}
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <Avatar className="h-9 w-9">
+            <AvatarFallback className="bg-indigo-100 text-indigo-700">{initials}</AvatarFallback>
+          </Avatar>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--sidebar-text-active)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {userName}
+            </p>
+            <p style={{ fontSize: "0.75rem", color: "var(--sidebar-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {userEmail}
+            </p>
+          </div>
         </div>
         <form action={logoutFormAction}>
           <button
             id="sidebar-logout"
             type="submit"
             title="Log out"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", padding: "0.25rem", display: "flex", transition: "color 0.15s" }}
+            style={{
+              width: "100%",
+              backgroundColor: "rgba(255, 255, 255, 0.08)",
+              border: "1px solid var(--sidebar-border)",
+              borderRadius: "6px",
+              cursor: "pointer",
+              color: "#ffffff",
+              padding: "0.5rem 0.75rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "0.5rem",
+              fontSize: "0.8125rem",
+              fontWeight: 600,
+              transition: "background-color 0.15s",
+            }}
           >
-            <LogOut size={16} />
+            <LogOut size={15} /> Log out
           </button>
         </form>
       </div>
@@ -236,20 +253,43 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
             priority
           />
         </Link>
-        <button
-          id="sidebar-open"
-          className="btn-ghost btn-icon"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            setMobileOpen((prev) => !prev);
-          }}
-          style={{ color: "#ffffff", padding: "0.5rem" }}
-          aria-label={mobileOpen ? "Close sidebar menu" : "Open sidebar menu"}
-          aria-expanded={mobileOpen}
-        >
-          {mobileOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <form action={logoutFormAction}>
+            <button
+              id="mobile-logout"
+              type="submit"
+              style={{
+                backgroundColor: "rgba(255, 255, 255, 0.1)",
+                border: "1px solid var(--sidebar-border)",
+                borderRadius: "6px",
+                color: "#ffffff",
+                padding: "0.375rem 0.625rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.375rem",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <LogOut size={14} /> Log out
+            </button>
+          </form>
+          <button
+            id="sidebar-open"
+            className="btn-ghost btn-icon"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            onTouchEnd={(e) => {
+              e.preventDefault();
+              setMobileOpen((prev) => !prev);
+            }}
+            style={{ color: "#ffffff", padding: "0.5rem" }}
+            aria-label={mobileOpen ? "Close sidebar menu" : "Open sidebar menu"}
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
 
       {/* Touch-dismissible overlay backdrop */}
@@ -267,7 +307,7 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
         className={`sidebar ${mobileOpen ? "open" : ""}`}
         style={{ display: "flex", flexDirection: "column" }}
       >
-        <SidebarContent />
+        {sidebarContent}
       </aside>
 
       <style>{`

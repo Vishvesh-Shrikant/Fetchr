@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 
 export function BulkImportForm() {
   const [file, setFile] = useState<File | null>(null);
-  const [previewData, setPreviewData] = useState<any[]>([]);
+  const [previewData, setPreviewData] = useState<Record<string, unknown>[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -31,9 +31,9 @@ export function BulkImportForm() {
       const workbook = XLSX.read(data, { type: "array" });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+      const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet);
       setPreviewData(jsonData);
-    } catch (err: any) {
+    } catch {
       setError("Failed to parse Excel file. Please ensure it's a valid .xlsx file.");
     } finally {
       setIsParsing(false);
@@ -76,8 +76,8 @@ export function BulkImportForm() {
           router.refresh();
         }, 2000);
       }
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
     } finally {
       setIsSubmitting(false);
     }
@@ -205,7 +205,7 @@ export function BulkImportForm() {
               <tbody>
                 {previewData.slice(0, 10).map((row, idx) => (
                   <tr key={idx}>
-                    {Object.values(row).map((val: any, vIdx) => (
+                    {Object.values(row).map((val: unknown, vIdx) => (
                       <td key={vIdx} style={{ whiteSpace: "nowrap" }}>{String(val)}</td>
                     ))}
                   </tr>

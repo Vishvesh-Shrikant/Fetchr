@@ -42,13 +42,13 @@ export default async function PetDetailPage({ params }: Props) {
 
   const isOwner = session && (pet.ownerId === session.userId || pet.organisationId === session.organisationId);
 
-  const medBool = (val: boolean | null, label: string, date?: unknown) => (
+  const medBool = (val: boolean | null, label: string, date?: Date | string | null) => (
     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.75rem 0", borderBottom: "1px solid var(--color-border)" }}>
       {val
         ? <CheckCircle2 size={18} color="var(--color-success)" />
         : <XCircle size={18} color="var(--color-text-subtle)" />}
       <span style={{ flex: 1, fontSize: "0.9375rem" }}>{label}</span>
-      {date ? <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{formatDate(date as any)}</span> : null}
+      {date ? <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{formatDate(date)}</span> : null}
     </div>
   );
 
