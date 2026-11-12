@@ -1,6 +1,7 @@
 import path from "path";
 import sharp from "sharp";
 import QRCode from "qrcode";
+import { STATIC_PATHS, renderShortIdVectorPath } from "./qr-glyphs";
 
 let cachedAssetsPromise: Promise<{
   pawBase64: string;
@@ -99,6 +100,7 @@ export async function generateBrandedQrSvg(
 
   const vbWidth = 2500;
   const vbHeight = 1000;
+  const shortIdVectorPath = renderShortIdVectorPath(shortId, 1952, 810, 78, 3);
 
   return `
 <svg xmlns="http://www.w3.org/2000/svg" width="5cm" height="2cm" viewBox="0 0 ${vbWidth} ${vbHeight}">
@@ -142,23 +144,23 @@ export async function generateBrandedQrSvg(
     <image href="${pawBase64}" x="155" y="135" width="365" height="365" preserveAspectRatio="xMidYMid meet" />
     <image href="${wordmarkBase64}" x="545" y="170" width="680" height="275" preserveAspectRatio="xMinYMid meet" />
 
-    <!-- Tagline Below Logo -->
-    <text x="215" y="648" font-family="'Montserrat', 'Helvetica Neue', Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="2">A DIGITAL ID</text>
-    <text x="215" y="742" font-family="'Montserrat', 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="500" fill="#ffffff" letter-spacing="2.5">FOR YOUR PET</text>
+    <!-- Tagline Below Logo (Pure Vector Paths - Font Independent) -->
+    <path d="${STATIC_PATHS.digitalId}" fill="#ffffff" />
+    <path d="${STATIC_PATHS.forYourPet}" fill="#ffffff" />
 
     <!-- QR Code on Right -->
     <image href="${qrBase64}" x="1572" y="138" width="536" height="536" />
 
-    <!-- Bottom Pill: QR ID | ShortID -->
+    <!-- Bottom Pill: QR ID | ShortID (Pure Vector Paths - Font Independent) -->
     <rect x="1420" y="732" width="820" height="156" rx="78" ry="78" fill="#ffffff" stroke="#c4c4c4" stroke-width="5" />
-    <text x="1562" y="810" text-anchor="middle" dominant-baseline="central" font-family="'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="800" fill="#222222" letter-spacing="1">QR ID</text>
+    <path d="${STATIC_PATHS.qrIdLabel}" fill="#222222" />
     <line x1="1688" y1="762" x2="1688" y2="858" stroke="#c4c4c4" stroke-width="4" />
-    <text x="1952" y="812" text-anchor="middle" dominant-baseline="central" font-family="'Helvetica Neue', Arial, sans-serif" font-size="78" font-weight="900" fill="#111111" letter-spacing="2">${shortId}</text>
+    <path d="${shortIdVectorPath}" fill="#111111" />
 
-    <!-- Far-Right Vertical Pill: SCAN FOR DETAILS -->
+    <!-- Far-Right Vertical Pill: SCAN FOR DETAILS (Pure Vector Path - Font Independent) -->
     <rect x="2282" y="114" width="130" height="774" rx="44" ry="44" fill="#ffffff" stroke="#f35b17" stroke-width="5" />
     <g transform="translate(2347, 501) rotate(-90)">
-      <text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="'Helvetica Neue', Arial, sans-serif" font-size="58" font-weight="800" fill="#f35b17" letter-spacing="1.5" textLength="705" lengthAdjust="spacingAndGlyphs">SCAN FOR DETAILS</text>
+      <path d="${STATIC_PATHS.scanForDetails}" fill="#f35b17" />
     </g>
   </g>
 

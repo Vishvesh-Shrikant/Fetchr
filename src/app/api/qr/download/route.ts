@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         headers: {
           "Content-Type": "image/svg+xml; charset=utf-8",
           "Content-Disposition": `attachment; filename="QR_${safeName}.svg"`,
-          "Cache-Control": "private, max-age=300",
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "image/png",
         "Content-Disposition": `attachment; filename="QR_${safeName}.png"`,
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": "no-store",
       },
     });
   } catch (error) {
