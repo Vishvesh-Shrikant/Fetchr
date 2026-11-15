@@ -10,7 +10,6 @@ import {
   BarChart2,
   Users,
   Play,
-  Star,
   QrCode,
   ShoppingBag,
   HeartHandshake,
@@ -50,7 +49,6 @@ export const metadata: Metadata = {
   },
 };
 
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { PetQRPreview } from "./PetQRPreview";
 
 const steps = [
@@ -152,35 +150,6 @@ export default async function LandingPage() {
           <div className="relative flex items-center justify-center overflow-hidden rounded-3xl border border-zinc-200 bg-brand-50/50 px-4 py-10 sm:px-6 lg:col-span-5 shadow-sm">
             <div className="relative w-full">
               <PetQRPreview />
-            </div>
-          </div>
-
-          {/* Social proof */}
-          <div className="rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 lg:col-span-12 shadow-sm">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="flex -space-x-3">
-                {[1, 2, 3, 4].map((i) => (
-                  <Avatar key={i} className="h-10 w-10 border-2 border-white shadow-sm">
-                    <AvatarImage src={`https://i.pravatar.cc/100?img=${i}`} />
-                    <AvatarFallback>U{i}</AvatarFallback>
-                  </Avatar>
-                ))}
-                <div className="z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-brand-500 text-xs font-bold text-white">
-                  10k+
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center gap-0.5" aria-label="Rated 4.9 out of 5">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Star key={i} size={16} className="fill-amber-400 text-amber-400" />
-                  ))}
-                  <span className="ml-2 text-sm font-bold">4.9</span>
-                </div>
-                <p className="mt-1 text-sm text-zinc-500">
-                  Trusted by <strong className="font-semibold text-zinc-900">10,000+</strong> pet parents and{" "}
-                  <strong className="font-semibold text-zinc-900">500+</strong> organisations
-                </p>
-              </div>
             </div>
           </div>
         </div>

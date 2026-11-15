@@ -2,6 +2,7 @@ import { db } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   AlertTriangle,
   Syringe,
@@ -169,6 +170,24 @@ export default async function PublicPetProfile({ params }: { params: Promise<{ s
           </div>
         </div>
       )}
+
+      <header className="border-b border-zinc-200 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+          <Link href="/" className="flex items-center" aria-label="Fetchr home">
+            <Image
+              src="/images/Fetchr-Orange.png"
+              alt="Fetchr Logo"
+              width={130}
+              height={36}
+              className="h-9 w-auto object-contain"
+              priority
+            />
+          </Link>
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-700 ring-1 ring-brand-200">
+            Pet Digital ID
+          </span>
+        </div>
+      </header>
 
       <main className="mx-auto max-w-lg space-y-4 px-4 pb-52 pt-4">
         {/* ── HERO ── */}

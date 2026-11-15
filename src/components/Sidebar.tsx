@@ -105,11 +105,11 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           style={{ display: "flex", alignItems: "center", gap: "0.5rem", textDecoration: "none" }}
         >
           <Image
-            src="/images/Fetchr-White.png"
+            src="/images/Fetch-FaviconOrange.png"
             alt="Fetchr Logo"
-            width={160}
-            height={40}
-            style={{ width: "auto", height: 40, objectFit: "contain" }}
+            width={45}
+            height={45}
+            style={{ width: 45, height: 45, objectFit: "contain" }}
             priority
           />
         </Link>
@@ -245,11 +245,11 @@ export function Sidebar({ userType, userName, userEmail, isAdmin }: SidebarProps
           style={{ display: "flex", alignItems: "center", textDecoration: "none" }}
         >
           <Image
-            src="/images/Fetchr-White.png"
+            src="/images/Fetch-FaviconOrange.png"
             alt="Fetchr Logo"
-            width={140}
-            height={36}
-            style={{ width: "auto", height: "36px", objectFit: "contain" }}
+            width={41}
+            height={41}
+            style={{ width: 41, height: 41, objectFit: "contain" }}
             priority
           />
         </Link>

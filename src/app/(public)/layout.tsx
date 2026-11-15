@@ -17,9 +17,9 @@ function Footer() {
           <Image
             src="/images/Fetchr-Orange.png"
             alt="Fetchr Logo"
-            width={80}
-            height={24}
-            className="w-auto h-6 object-contain"
+            width={85}
+            height={29}
+            style={{ width: 85, height: 29, objectFit: "contain" }}
           />
         </Link>
         
